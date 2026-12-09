@@ -38,7 +38,7 @@ function debyeG(c){
 const uSI=d=>d*C.D, aSI=a=>a*1e-30; // α₀ as a volume (m³): α = 4πε₀ α₀'
 const nu=I=>I*C.E/C.H;
 
-/* Catalogue. n = exponent of the far-field distance dependence. extra = beyond the standard set (marked in the app).
+/* Catalogue. n = exponent of the far-field distance dependence. extra = beyond the standard textbook set (not marked in the app).
  * anchor/mover: how the two partners are drawn. phi(r[m],p,g) → J. Optional: formula (plain far-field formula) and aligned
  * (orientation locked) for comparison curves. ang: how the averaged rows sample orientations for the animation. */
 const ROWS={

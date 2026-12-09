@@ -34,7 +34,7 @@ const LESSONS=[
    predict:{q:'Turn the water molecule round so that its positive end faces Na⁺ (θ = 180°). What happens?',
      options:['It is pulled in more weakly','It is pushed away','Nothing: the energy depends only on distance'],answer:1,
      explain:'φ = −Qu cosθ / (4πε₀εr r²) changes sign with cos θ: facing the wrong way, the dipole is repelled. A freely rotating water molecule (lower row) spends more time facing the right way, so on average it is still attracted, with an energy that fades faster, as r⁻⁴.'},
-   see:'Upper row: a water molecule with a fixed orientation θ. Its arrow points from the negative to the positive end. At contact (2.35 Å) it is bound by about 39 kT. Lower row (extra): the same molecule rotating freely. Its arrow tumbles and points away from the ion more and more often as it comes closer.',
+   see:'Upper row: a water molecule with a fixed orientation θ. Its arrow points from the negative to the positive end. At contact (2.35 Å) it is bound by about 39 kT. Lower row: the same molecule rotating freely. Its arrow tumbles and points away from the ion more and more often as it comes closer.',
    tasks:['Check the number: at r = 2.35 Å and θ = 0 the energy is about −39 kT.',
      'Compare the two rows far away (r > 10 Å) and close in. Where does the rotating dipole behave like a fixed one? Compare |φ| with kT.',
      'Find the angle θ at which the fixed dipole feels no force at all.',

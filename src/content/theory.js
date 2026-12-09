@@ -12,7 +12,7 @@ const SECTIONS=[
  {id:'iondipole',title:'Ion – dipole',lesson:'hydration',html:`
   ${eq('fixed:  φ(r, θ) = −Q u cos θ / (4πε₀ εr r²)')}
   ${eq('freely rotating, far away:  φ(r) = −Q² u² / (6 (4πε₀ εr)² kT r⁴)')}
-  <p>Na⁺ with a water molecule (u = 1.85 D) at 2.35 Å: −39 kT. A rotating dipole is attracted only because its favourable orientations are more likely (Boltzmann weighting), so the average depends on T and fades as r⁻⁴. That formula is the first term of the exact average, valid only while |φ| ≪ kT. The app uses the exact orientational average, φ = −kT ln(sinh x / x) with x = Qu / (4πε₀εr kT r²). Far away this is the r⁻⁴ formula; close in it approaches the fixed, aligned value (row marked “extra”).</p>`},
+  <p>Na⁺ with a water molecule (u = 1.85 D) at 2.35 Å: −39 kT. A rotating dipole is attracted only because its favourable orientations are more likely (Boltzmann weighting), so the average depends on T and fades as r⁻⁴. That formula is the first term of the exact average, valid only while |φ| ≪ kT. The app uses the exact orientational average, φ = −kT ln(sinh x / x) with x = Qu / (4πε₀εr kT r²). Far away this is the r⁻⁴ formula; close in it approaches the fixed, aligned value.</p>`},
  {id:'dipoles',title:'Dipole – dipole and Keesom',lesson:'dipoles',html:`
   ${eq('fixed:  φ(r, θ₁, θ₂, Φ) = −u₁u₂ (2 cos θ₁ cos θ₂ − sin θ₁ sin θ₂ cos Φ) / (4πε₀ εr r³)')}
   ${eq('Keesom (rotating, far away):  φ(r) = −u₁² u₂² / (3 (4πε₀ εr)² kT r⁶)')}
@@ -21,7 +21,7 @@ const SECTIONS=[
   ${eq('ion – induced dipole:  φ(r) = −Q² α₀ / (2 (4πε₀ εr)² r⁴)')}
   ${eq('fixed dipole – induced dipole:  φ(r, θ) = −u² α₀ (1 + 3 cos² θ) / (2 (4πε₀ εr)² r⁶)')}
   ${eq('Debye (rotating dipole):  φ(r) = −u² α₀ / ((4πε₀ εr)² r⁶)')}
-  <p>The field of the charge or dipole induces a dipole α₀E in the partner. The field of a dipole at angle θ points along (2 cos θ, −sin θ) on the axis, which sets the direction of the drawn induced arrow. Like Keesom, the Debye term uses the exact orientational average in the app. For two identical polar molecules the Debye term counts twice: −2u²α₀ / ((4πε₀)² r⁶). Ion – induced dipole and fixed dipole – induced dipole are extra rows.</p>`},
+  <p>The field of the charge or dipole induces a dipole α₀E in the partner. The field of a dipole at angle θ points along (2 cos θ, −sin θ) on the axis, which sets the direction of the drawn induced arrow. Like Keesom, the Debye term uses the exact orientational average in the app. For two identical polar molecules the Debye term counts twice: −2u²α₀ / ((4πε₀)² r⁶). Ion – induced dipole and fixed dipole – induced dipole can be explored in the Lab.</p>`},
  {id:'london',title:'London dispersion',lesson:'dispersion',html:`
   ${eq('φ(r) = −(3/4) hν α₀² / ((4πε₀)² r⁶)   (like molecules)')}
   ${eq('φ(r) = −(3/2) [hν₁ν₂ / (ν₁ + ν₂)] α₀₁ α₀₂ / ((4πε₀)² r⁶)   (unlike molecules)')}

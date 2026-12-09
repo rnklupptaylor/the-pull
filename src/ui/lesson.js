@@ -115,13 +115,13 @@ function mount(ctx){
   function group(title,open=true){const d=el('details','pv-group');d.open=open;d.append(el('summary','',title));return d;}
   function buildLabControls(){
     const gRows=group('Rows');const chips=el('div','lx-chips');
-    for(const id of P.ORDER){const R=P.ROWS[id],bt=el('button','lx-chip');bt.type='button';bt.innerHTML=`<i style="background:${PALETTE[P.ORDER.indexOf(id)]}"></i>${R.name}${R.sub?' <small>'+R.sub+'</small>':''}${R.extra?' <em>extra</em>':''}`;
+    for(const id of P.ORDER){const R=P.ROWS[id],bt=el('button','lx-chip');bt.type='button';bt.innerHTML=`<i style="background:${PALETTE[P.ORDER.indexOf(id)]}"></i>${R.name}${R.sub?' <small>'+R.sub+'</small>':''}`;
       bt.setAttribute('aria-pressed',String(lab.chosen.includes(id)));
       bt.onclick=()=>{const i=lab.chosen.indexOf(id);if(i>=0){if(lab.chosen.length>1)lab.chosen.splice(i,1);}else lab.chosen.push(id);
         lab.chosen.sort((a,b)=>P.ORDER.indexOf(a)-P.ORDER.indexOf(b));lab.sel=Math.min(lab.sel,lab.chosen.length-1);rebuild();};
       chips.append(bt);}
     const all=el('div','lx-presets');
-    for(const [t,ids] of [['Three',['coulomb','keesom','london']],['Course set',P.ORDER.filter(i=>!P.ROWS[i].extra)],['All',P.ORDER.slice()]]){const bt=el('button','',t);bt.type='button';bt.onclick=()=>{lab.chosen=ids.slice();lab.sel=0;rebuild();};all.append(bt);}
+    for(const [t,ids] of [['Three',['coulomb','keesom','london']],['All',P.ORDER.slice()]]){const bt=el('button','',t);bt.type='button';bt.onclick=()=>{lab.chosen=ids.slice();lab.sel=0;rebuild();};all.append(bt);}
     gRows.append(chips,all);
     const gAll=group('Everywhere');
     for(const c of [{k:'g.T',label:'Temperature T',min:50,max:400,step:1,unit:'K'},
@@ -160,7 +160,7 @@ function mount(ctx){
       ctx.reveal=()=>{if(guess!=null){box.dataset.revealed='1';showGuess();}};
     }
     if(isLab){gd.append(el('h3','','What you can do'));
-      const ul=el('ul');for(const t of ['Choose rows at the top of the controls; start with three, add more later.','Click a row number to change that row: charges, dipoles, angles, contact distance, start distance.','Drag the right partner along its row to try another start; Restart puts it back at its start distance.','Switch the plot to log–log to compare how fast the interactions fade.','Rows marked “extra” go beyond the standard set of interactions.'])ul.append(el('li','',t));gd.append(ul);}
+      const ul=el('ul');for(const t of ['Choose rows at the top of the controls; start with three, add more later.','Click a row number to change that row: charges, dipoles, angles, contact distance, start distance.','Drag the right partner along its row to try another start; Restart puts it back at its start distance.','Switch the plot to log–log to compare how fast the interactions fade.'])ul.append(el('li','',t));gd.append(ul);}
     else{gd.append(el('h3','','What you see'),el('p','',L.see));
       const ol=el('ol');for(const t of L.tasks)ol.append(el('li','',t));gd.append(el('h3','','Try this'),ol);}
     const lg=el('div','lx-key');lg.innerHTML='<b>Key</b> Left partner fixed, right partner free (drag it to try another start; Restart puts it back). Arrows point from − to +. Pale yellow arrows: induced dipoles. F &lt; 0: attraction. Energies in kT, the thermal energy (2.5 kJ/mol at 298 K).';
@@ -198,7 +198,6 @@ function mount(ctx){
       c.fillStyle=b.color;c.fillRect(10,y0+8,4,14);c.fillStyle=ink;
       const title=R.name+(R.sub?' · '+R.sub:'');c.fillText(title,20,y0+7);let tx=20+c.measureText(title).width+8;
       c.font='600 12px "JetBrains Mono",monospace';c.fillStyle=ink2;const nTxt='r⁻'+String(R.n).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);c.fillText(nTxt,tx,y0+8);tx+=c.measureText(nTxt).width+8;
-      if(R.extra){c.font='700 11px "Atkinson Hyperlegible",system-ui';const w=c.measureText('extra').width+10;c.strokeStyle=muted;c.strokeRect(tx,y0+7,w,16);c.fillStyle=muted;c.fillText('extra',tx+5,y0+9);}
       const kT=P.kT(g),phi=P.total(b.id,b.r*1e-10,b.p,g,b.A)/kT;
       c.textAlign='right';c.font='600 12.5px "JetBrains Mono",monospace';c.fillStyle=ink;
       const narrow=W<640;if(narrow)c.font='600 11px "JetBrains Mono",monospace';
