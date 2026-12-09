@@ -57,6 +57,12 @@ function draw(cv,M){
   ctx.save();ctx.translate(13,Tp+ph/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillText(force?(log?'|F| (pN)':'F (pN)'):(log?'|φ| / kT':'φ / kT'),0,0);ctx.restore();
   // curves
   ctx.save();ctx.beginPath();ctx.rect(L,Tp,pw,ph);ctx.clip();
+  // with a medium (εr > 1): mark the distances where no water layer fits between the partners, so bulk εr is only a rough model there
+  const scr=M.rows.filter(b=>!['london','lj'].includes(b.id));
+  if(g.epsr>1.5&&scr.length&&!log){const dS=Math.min(...scr.map(b=>b.p.d)),r1=dS+2.8,x0=X(Math.max(rMin,0)),x1=X(r1);
+    ctx.fillStyle=css('--grid');ctx.globalAlpha=0.55;ctx.fillRect(x0,Tp,x1-x0,ph);ctx.globalAlpha=1;
+    ctx.fillStyle=muted;ctx.font='700 11px "Atkinson Hyperlegible",sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
+    const t1='no room for water',t2='between: εr rough';const w=Math.max(ctx.measureText(t1).width,ctx.measureText(t2).width)+8;if(x1-x0>40){const bx=x1-w>x0?x1-w-2:x0+2;ctx.fillStyle=css('--surface');ctx.fillRect(bx,Tp+3,w,28);ctx.fillStyle=muted;ctx.fillText(t1,bx+4,Tp+5);ctx.fillText(t2,bx+4,Tp+18);}}
   M.rows.forEach((b,i)=>{
     const col=b.color,R=P.ROWS[b.id];
     if(M.extras&&R.formula){
