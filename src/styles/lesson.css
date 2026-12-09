@@ -45,7 +45,7 @@ html.in-lesson,html.in-lesson body{overflow:hidden;height:100%}
 .lx-presets button{border:1px solid var(--line);background:var(--surface-2);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;color:var(--ink-2)}
 .lx-presets button:hover{border-color:var(--lesson-accent)}
 .lx-select{width:100%;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface-2)}
-.lx-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+.lx-chips{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:6px}
 .lx-chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 10px 3px 7px;font-size:12.5px;font-weight:700;color:var(--ink-2);display:inline-flex;align-items:center;gap:5px}
 .lx-chip small{font-weight:400;color:var(--muted)}
 .lx-chip i,.lx-readouts i,.lx-selname i,.lx-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;flex:0 0 auto}

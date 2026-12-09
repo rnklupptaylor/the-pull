@@ -29,7 +29,7 @@ const META={Q1:{label:'Charge Q₁ (left)',seg:chargeSeg,unit:'e'},Q2:{label:'Ch
 function mount(ctx){
   const L=ctx.lesson,isLab=L.id==='lab',lab={sel:0,chosen:['coulomb','keesom','london']};
   const g={T:298,epsr:1,hard:false,tau:2e-12};
-  let benches=[],running=false,finished=false,speedMode='auto',speedIdx=4,curSpeed=1e-12,raf=0,lastTs=0,flick=0,flickT=0,plotMode=L.plot?.log?'log':'lin',plotQty='phi',guess=null;
+  let benches=[],running=false,finished=false,speedMode='manual',speedIdx=4,curSpeed=1e-12,raf=0,lastTs=0,flick=0,flickT=0,plotMode=L.plot?.log?'log':'lin',plotQty='phi',guess=null;
   const G0={...g};
   function build(){
     const specs=isLab?lab.chosen.map(id=>({id})):L.rows;
@@ -102,7 +102,7 @@ function mount(ctx){
   if(L.id==='dispersion'){applyMolecule(vdwMol);}
   function resetButton(text,title,fn){const bt=el('button','pv-btn lx-reset',text);bt.type='button';bt.title=title;bt.onclick=fn;return bt;}
   /* back to the values the lesson opened with (rows, global settings, molecule); the Lab keeps its choice of rows */
-  function resetDefaults(){stop();Object.assign(g,G0);vdwMol=root.TpLessons.MOLECULES.methane;build();if(L.id==='dispersion')applyMolecule(vdwMol);sizeRows();buildControls();syncPlotSeg();resetRun();}
+  function resetDefaults(){stop();Object.assign(g,G0);vdwMol=root.TpLessons.MOLECULES.methane;build();if(L.id==='dispersion')applyMolecule(vdwMol);sizeRows();buildControls();syncPlotSeg();defaultSpeed();resetRun();}
   function resetRow(i){const b=benches[i];if(!b)return;const s=isLab?{id:b.id}:L.rows[i];const nb=B.make(s.id,s.over||{});b.p=nb.p;B.reset(b);B.refresh(b,g);finished=false;running=false;syncButtons();setters.forEach(f=>f());drawAll();}
   function buildControls(){
     ctl.textContent='';setters.length=0;
@@ -246,7 +246,9 @@ function mount(ctx){
     if(running){
       curSpeed=speedMode==='auto'?Math.min(1e-10,Math.max(1e-14,Math.min(...benches.map(b=>B.autoSpeed(b,g))))):SPEEDS[speedIdx];
       if(!Number.isFinite(curSpeed))curSpeed=1e-12;
-      for(const b of benches)B.advance(b,curSpeed*dtReal,g);
+      for(const b of benches){B.advance(b,curSpeed*dtReal,g);
+        // at contact and moving less than 0.02 Å per real second: the rest of the settling is invisible, so finish it now
+        if(b.status==='running'&&b.r<b.p.d+0.05&&Math.abs(b.v)*curSpeed<2e-12)B.settle(b,g);}
       if(benches.every(b=>b.status==='rest'||b.status==='apart')){running=false;finished=true;syncButtons();ctx.reveal?.();}
     }
     drawAll();
@@ -263,6 +265,12 @@ function mount(ctx){
   slow.onclick=()=>{if(speedMode==='auto')speedIdx=nearest(curSpeed);speedMode='manual';speedIdx=Math.max(0,speedIdx-1);curSpeed=SPEEDS[speedIdx];clockText();};
   fast.onclick=()=>{if(speedMode==='auto')speedIdx=nearest(curSpeed);speedMode='manual';speedIdx=Math.min(SPEEDS.length-1,speedIdx+1);curSpeed=SPEEDS[speedIdx];clockText();};
   auto.onclick=()=>{speedMode='auto';clockText();};
+  /* Fixed default speed (Auto is off unless chosen): simulate each row once until the partner first gets within 0.2 Å
+   * of contact (or comes to rest / flies apart) and pick the step that makes the typical (geometric-mean) approach last about 5 real seconds. */
+  function defaultSpeed(){
+    const ts=benches.map(b0=>{const b={...b0,p:{...b0.p},ang:{...b0.ang}};B.reset(b);B.refresh(b,g);let n=0;
+      while(b.status!=='rest'&&b.status!=='apart'&&b.r>b.p.d+0.2&&b.t<2e-8&&n<4000){B.advance(b,2e-13,g,50000);n++;}return b.t;}).filter(t=>t>0).sort((a,b)=>a-b);
+    const t=ts.length?Math.exp(ts.reduce((x,y)=>x+Math.log(y),0)/ts.length):8e-12;speedIdx=nearest(t/5);curSpeed=SPEEDS[speedIdx];speedMode='manual';}
   const nearest=v=>SPEEDS.reduce((bi,s,i)=>Math.abs(Math.log(s/v))<Math.abs(Math.log(SPEEDS[bi]/v))?i:bi,0);
   /* dragging the right partner (or clicking a row in the Lab to select it) */
   let drag=null;
@@ -273,7 +281,7 @@ function mount(ctx){
     const rA=Math.max(b.p.d,Math.min(viewMax(),(x-geo.left)/geo.s));b.r=+rA.toFixed(2);b.v=0;b.t=0;b.status='ready';finished=false;syncButtons();setters.forEach(f=>f());});
   benchCv.addEventListener('pointerup',()=>{drag=null;});
   benchCv.addEventListener('pointercancel',()=>{drag=null;});
-  buildControls();buildGuide();syncPlotSeg();syncButtons();
+  buildControls();buildGuide();syncPlotSeg();syncButtons();defaultSpeed();
   raf=requestAnimationFrame(frame);
   ctx.unmount=()=>{cancelAnimationFrame(raf);};
   root.TpCurrent={get benches(){return benches;},g,start,stop,skip:()=>skip.onclick(),setPlot:m=>{plotMode=m;syncPlotSeg();}};
