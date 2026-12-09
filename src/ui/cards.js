@@ -26,7 +26,7 @@ function render(cv,id){
     c.strokeStyle='#7d8fa5';c.lineWidth=4;c.beginPath();for(let x=0;x<=200;x++){const r=1+x/40;const v=4*(r**-12-r**-6);c.lineTo(440+x*0.8,200-v*120);}c.stroke();
     return;}
   if(id==='theory'){c.fillStyle='#e8e7e1';c.font='italic 34px "STIX Two Text",Georgia,serif';
-    ['φ = Q₁Q₂ / 4πε₀εr r','φ = −u₁²u₂² / 3(4πε₀)²kT r⁶','φ = −¾ hν α₀² / (4πε₀)² r⁶'].forEach((t,i)=>c.fillText(t,40,110+i*80));return;}
+    ['φ = Q₁Q₂ / 4πε₀εr r','φ = −u₁²u₂² / 3(4πε₀)²kT r⁶','φ = −¾ hν α₀² / (4πε₀)² r⁶'].forEach((t,i)=>root.TpDraw.textSub(c,t,40,110+i*80));return;}
   const s=SCENES[id];if(!s)return;
   // curve
   c.strokeStyle='#4a4a45';c.lineWidth=1.5;c.beginPath();c.moveTo(40,230);c.lineTo(610,230);c.stroke();

@@ -56,7 +56,16 @@ function route(){
 }
 function setPane(p){$('app').dataset.pane=p;document.querySelectorAll('#paneTabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pane===p)));}
 document.querySelectorAll('#paneTabs button').forEach(b=>b.addEventListener('click',()=>setPane(b.dataset.pane)));
+/* show εr everywhere with a real subscript r: rewrite text nodes as ε<sub>r</sub> (not inside form fields or options) */
+const SUBR=/εr(?![a-zA-Z])/;
+function subR(node){
+  const w=document.createTreeWalker(node,NodeFilter.SHOW_TEXT,{acceptNode:n=>SUBR.test(n.nodeValue)&&!n.parentElement.closest('option,select,textarea,script,style,sub,canvas')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
+  const list=[];while(w.nextNode())list.push(w.currentNode);
+  for(const n of list){const frag=document.createDocumentFragment();n.nodeValue.split(/(εr)(?![a-zA-Z])/).forEach(s=>{if(s==='εr'){frag.append('ε');const sb=document.createElement('sub');sb.textContent='r';frag.append(sb);}else if(s)frag.append(s);});n.replaceWith(frag);}
+}
+new MutationObserver(ms=>{for(const m of ms){for(const n of m.addedNodes)if(n.nodeType===1||n.nodeType===3)subR(n.nodeType===3?n.parentNode||document.body:n);if(m.type==='characterData'&&m.target.parentNode)subR(m.target.parentNode);}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 buildStart();setTheme(state.theme);
+subR(document.body);
 window.addEventListener('hashchange',route);route();
 window.addEventListener('keydown',e=>{if(e.key===' '&&state.view&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement?.tagName||'')){e.preventDefault();const c=window.TpCurrent;if(!c)return;document.querySelector('.lx-bar .pv-primary')?.click();}});
 })();
