@@ -133,3 +133,8 @@ html.in-lesson,html.in-lesson body{overflow:hidden;height:100%}
   .lx-time{margin-left:0}.lx-time button{padding:4px 6px}
   .lx-clock{display:none}.top-tools #topTheme{display:none}.lx-legend{display:none}.lx-plottitle{font-size:12px}
 }
+/* reset buttons and the Potential / Force tabs */
+.lx-reset{align-self:flex-start;font-size:13px;padding:4px 11px;margin:0 0 8px}
+details .lx-reset{margin:8px 0 2px}
+.lx-qtabs button{font-weight:700}
+@media (max-width:640px){.lx-plothead{flex-wrap:wrap;gap:6px}.lx-plottitle{display:none}}
