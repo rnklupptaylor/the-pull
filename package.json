@@ -1,0 +1,11 @@
+{
+  "name": "the-pull",
+  "version": "4.0.0-dev",
+  "private": true,
+  "license": "MIT",
+  "description": "Question-led lessons on the forces between ions, dipoles and molecules, measured against kT (successor of Exploring Atomic/Molecular Interactions v3.1)",
+  "scripts": {
+    "build": "node tools/build.cjs",
+    "test": "node tests/physics.cjs"
+  }
+}

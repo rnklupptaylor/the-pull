@@ -1,0 +1,273 @@
+/* A lesson (or the Lab): test benches on top, the φ(r) plot below, controls + readouts and the guide at the side.
+ * One run loop drives all benches; the simulated time per real second is chosen automatically (or by Slower/Faster). */
+(function(root){
+'use strict';
+const P=root.TpPhysics,B=root.TpBench,D=root.TpDraw,{C}=P;
+const PALETTE=['#2a78d6','#d8382c','#1b9e6f','#c0882a','#8b5fbf','#1a8f9a','#b5527a','#5b6b7d','#8a7a1f','#2f4b9e','#9e2f6b'];
+const SPEEDS=[1e-14,3e-14,1e-13,3e-13,1e-12,3e-12,1e-11,3e-11,1e-10];
+const el=(t,cl,x)=>{const e=document.createElement(t);if(cl)e.className=cl;if(x!=null)e.textContent=x;return e;};
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const sig=x=>x>=100?Math.round(x).toString():x>=10?(+x.toFixed(1)).toString():(+x.toFixed(2)).toString();
+const fmtT=s=>s<1e-12?sig(s*1e15)+' fs':s<1e-9?sig(s*1e12)+' ps':sig(s*1e9)+' ns';
+const fmtE=v=>{const a=Math.abs(v);return (v<0?'−':'')+(a>=100?a.toFixed(0):a>=10?a.toFixed(1):a>=0.01?a.toFixed(2):a===0?'0':a.toExponential(1).replace('e-','×10⁻').replace(/⁻(\d+)/,(m,d)=>'⁻'+d.replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c])));};
+const fmtF=f=>{const a=Math.abs(f)*1e12;if(a<0.005)return '0 pN';const s=a>=100?a.toFixed(0):a>=1?a.toFixed(1):a>=0.01?a.toFixed(2):a.toExponential(1);return (f<0?'−':'')+s+' pN';};
+
+/* Lab: what each row uses, and how its controls look */
+const USES={coulomb:['Q1','Q2'],ionDipole:['Q1','u2','th2'],ionDipoleRot:['Q1','u2'],dipoleDipole:['u1','u2','th1','th2','Phi'],keesom:['u1','u2'],
+  ionInduced:['Q1','a2'],dipoleInduced:['u1','th1','a2'],debye:['u1','a2'],london:['a1','a2','I1','I2'],lj:['epsK','sig'],hbond:['qH','u2','th2']};
+const chargeSeg=[[-2,'−2'],[-1,'−1'],[1,'+1'],[2,'+2']];
+const META={Q1:{label:'Charge Q₁ (left)',seg:chargeSeg,unit:'e'},Q2:{label:'Charge Q₂ (right)',seg:chargeSeg,unit:'e'},
+  u1:{label:'Dipole moment u₁ (left)',min:0,max:10,step:0.01,unit:'D'},u2:{label:'Dipole moment u₂ (right)',min:0,max:10,step:0.01,unit:'D'},
+  a1:{label:'Polarisability α₀ (left)',min:0.2,max:10,step:0.01,unit:'Å³'},a2:{label:'Polarisability α₀ (right)',min:0.2,max:10,step:0.01,unit:'Å³'},
+  I1:{label:'Ionisation energy hν (left)',min:5,max:25,step:0.1,unit:'eV'},I2:{label:'Ionisation energy hν (right)',min:5,max:25,step:0.1,unit:'eV'},
+  th1:{label:'Angle θ₁ (left)',min:0,max:180,step:1,deg:true,unit:'°'},th2:{label:'Angle θ₂ (right)',min:0,max:180,step:1,deg:true,unit:'°'},
+  Phi:{label:'Twist Φ',min:0,max:180,step:1,deg:true,unit:'°'},qH:{label:'Effective charge on H, δ+',min:0.05,max:0.5,step:0.01,unit:'e'},
+  epsK:{label:'Well depth ε/k',min:10,max:500,step:1,unit:'K'},sig:{label:'Size σ',min:2.5,max:4.5,step:0.01,unit:'Å'},
+  d:{label:'Contact distance',min:1.5,max:5,step:0.01,unit:'Å'},r0:{label:'Start distance',min:2,max:30,step:0.1,unit:'Å'},
+  m:{label:'Mass of the right partner',min:1,max:200,step:0.1,unit:'amu',hint:'Heavier partners move more slowly; the end point does not change.'}};
+
+function mount(ctx){
+  const L=ctx.lesson,isLab=L.id==='lab',lab={sel:0,chosen:['coulomb','keesom','london']};
+  const g={T:298,epsr:1,hard:false,tau:2e-12};
+  let benches=[],running=false,finished=false,speedMode='auto',speedIdx=4,curSpeed=1e-12,raf=0,lastTs=0,flick=0,flickT=0,plotMode=L.plot?.log?'log':'lin',guess=null;
+  function build(){
+    const specs=isLab?lab.chosen.map(id=>({id})):L.rows;
+    benches=specs.map((s,i)=>{const b=B.make(s.id,s.over||{});b.color=isLab?PALETTE[P.ORDER.indexOf(s.id)]:PALETTE[i];
+            return b;});
+    benches.forEach(b=>B.refresh(b,g));
+  }
+  build();
+  /* ---------- stage ---------- */
+  const st=ctx.stage;st.className='panel stage lx';st.textContent='';
+  const bar=el('div','lx-bar'),go=el('button','pv-btn pv-primary','Start'),again=el('button','pv-btn','Restart'),skip=el('button','pv-btn','To the end');
+  const time=el('div','lx-time'),slow=el('button','','◀ Slower'),auto=el('button','','Auto'),fast=el('button','','Faster ▶');time.append(slow,auto,fast);
+  const clock=el('div','lx-clock');
+  [go,again,skip,slow,auto,fast].forEach(x=>x.type='button');
+  bar.append(go,again,skip,time,clock);
+  const benchCv=el('canvas','lx-benches');benchCv.setAttribute('aria-label','Test benches: the left partner is fixed, the right partner moves. Drag it to set the start distance.');
+  const plotWrap=el('div','lx-plotwrap'),plotHead=el('div','lx-plothead'),plotCv=el('canvas','lx-plot');
+  const ptitle=el('span','lx-plottitle');const pseg=el('div','seg');
+  for(const [m,t] of [['lin','Linear'],['log','Log–log']]){const bt=el('button','',t);bt.type='button';bt.dataset.m=m;bt.onclick=()=>{plotMode=m;syncPlotSeg();drawAll();};pseg.append(bt);}
+  const legend=el('div','lx-legend');plotHead.append(ptitle,legend,pseg);plotWrap.append(plotHead,plotCv);
+  st.append(bar,benchCv,plotWrap);
+  function syncPlotSeg(){pseg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===plotMode)));
+    ptitle.innerHTML=plotMode==='log'?'Attraction |φ| / kT against r, logarithmic axes':'Interaction energy φ(r) / kT';
+    legend.innerHTML=benches.map(b=>`<span><i style="background:${b.color}"></i>${P.ROWS[b.id].short}</span>`).join('')+(L.plot?.extras?'<span class="lx-dash">– – Keesom formula</span><span class="lx-dot">··· aligned</span>':'');}
+  function sizeRows(){const n=Math.max(1,benches.length);st.style.setProperty('--bench-min',n*(n>6?34:n>4?46:62)+'px');st.style.setProperty('--bench-min-n',n*(n>4?36:52)+'px');st.style.setProperty('--bench-fr',(n<=2?n*0.55:Math.min(n*0.45,1.9))+'fr');}
+  sizeRows();
+  /* ---------- controls ---------- */
+  const ctl=ctx.controls;ctl.textContent='';
+  const ro=el('div','lx-readouts');
+  const setters=[];
+  function targets(c){return c.rows?c.rows.map(i=>benches[i]).filter(Boolean):benches;}
+  function getV(c){const [k]=c.k.split('+');if(k.startsWith('g.'))return g[k.slice(2)];const b=targets(c)[0];return b?b.p[k]:0;}
+  function setV(c,v){
+    if(c.k.startsWith('g.'))g[c.k.slice(2)]=v;
+    else for(const k of c.k.split('+'))for(const b of targets(c))b.p[k]=v;
+    changed();
+  }
+  function control(c){
+    if(c.molecule)return moleculeControl(c);
+    if(c.seg){const row=el('div','pv-control'),head=el('div','pv-control-head');head.append(el('span','pv-control-name',c.label));row.append(head);
+      const seg=el('div','seg');for(const [v,t] of c.seg){const bt=el('button','',t);bt.type='button';bt.onclick=()=>{setV(c,v);sync();};seg.append(bt);}
+      const sync=()=>seg.querySelectorAll('button').forEach((bt,i)=>bt.setAttribute('aria-pressed',String(c.seg[i][0]===getV(c))));
+      row.append(seg);if(c.hint)row.append(el('span','pv-hint',c.hint));sync();setters.push(sync);return row;}
+    const s=root.TpSlider.make({...c,entry:c.deg?{scale:180/Math.PI,unit:'°',digits:0}:undefined,min:c.deg?c.min*Math.PI/180:c.min,max:c.deg?c.max*Math.PI/180:c.max,step:c.deg?c.step*Math.PI/180:c.step},getV(c),{onInput:v=>setV(c,v)});
+    if(c.presets){const pr=el('div','lx-presets');for(const [t,v] of c.presets){const bt=el('button','',t);bt.type='button';bt.onclick=()=>{setV(c,v);s.set(v);};pr.append(bt);}s.row.querySelector('.pv-control-head').after(pr);}
+    setters.push(()=>s.set(getV(c)));
+    if(c.onlyHard)setters.push(()=>{s.row.hidden=!g.hard;});
+    return s.row;
+  }
+  function moleculeControl(c){
+    const row=el('div','pv-control'),head=el('div','pv-control-head');head.append(el('label','pv-control-name',c.label));
+    const sel=el('select','lx-select');const M=root.TpLessons.MOLECULES;
+    for(const [k,m] of Object.entries(M)){const o=el('option','',m.name);o.value=k;sel.append(o);}
+    sel.value='methane';sel.onchange=()=>{applyMolecule(M[sel.value]);};
+    row.append(head,sel);if(c.hint)row.append(el('span','pv-hint',c.hint));
+    setters.push(()=>{});return row;
+  }
+  function applyMolecule(m){
+    for(const b of benches){
+      if(b.id==='london')Object.assign(b.p,{a1:m.a,a2:m.a,I1:m.I,I2:m.I,d:m.d,m:m.m,tag1:short(m),tag2:short(m)});
+      if(b.id==='debye')Object.assign(b.p,{a2:m.a,d:Math.max(3.0,(2.8+m.d)/2),m:m.m,tag2:short(m)});
+    }
+    vdwMol=m;changed();setters.forEach(f=>f());
+  }
+  const short=m=>m.name.split(' ').pop();
+  let vdwMol=root.TpLessons.MOLECULES.methane;
+  if(L.id==='dispersion'){applyMolecule(vdwMol);}
+  function buildControls(){
+    ctl.textContent='';setters.length=0;
+    if(!isLab){for(const c of L.controls)ctl.append(control(c));}
+    else buildLabControls();
+    ctl.append(ro);setters.forEach(f=>f());
+  }
+  /* ---------- Lab controls ---------- */
+  function group(title,open=true){const d=el('details','pv-group');d.open=open;d.append(el('summary','',title));return d;}
+  function buildLabControls(){
+    const gRows=group('Rows');const chips=el('div','lx-chips');
+    for(const id of P.ORDER){const R=P.ROWS[id],bt=el('button','lx-chip');bt.type='button';bt.innerHTML=`<i style="background:${PALETTE[P.ORDER.indexOf(id)]}"></i>${R.name}${R.sub?' <small>'+R.sub+'</small>':''}${R.extra?' <em>extra</em>':''}`;
+      bt.setAttribute('aria-pressed',String(lab.chosen.includes(id)));
+      bt.onclick=()=>{const i=lab.chosen.indexOf(id);if(i>=0){if(lab.chosen.length>1)lab.chosen.splice(i,1);}else lab.chosen.push(id);
+        lab.chosen.sort((a,b)=>P.ORDER.indexOf(a)-P.ORDER.indexOf(b));lab.sel=Math.min(lab.sel,lab.chosen.length-1);rebuild();};
+      chips.append(bt);}
+    const all=el('div','lx-presets');
+    for(const [t,ids] of [['Three',['coulomb','keesom','london']],['Course set',P.ORDER.filter(i=>!P.ROWS[i].extra)],['All',P.ORDER.slice()]]){const bt=el('button','',t);bt.type='button';bt.onclick=()=>{lab.chosen=ids.slice();lab.sel=0;rebuild();};all.append(bt);}
+    gRows.append(chips,all);
+    const gAll=group('Everywhere');
+    for(const c of [{k:'g.T',label:'Temperature T',min:50,max:400,step:1,unit:'K'},
+      {k:'g.epsr',label:'Relative permittivity εr',min:1,max:100,log:true,step:0.1,presets:[['Vacuum',1],['Water',78]],hint:'Screens every row except London dispersion.'},
+      {k:'g.hard',label:'Repulsion',seg:[[false,'Soft (r⁻¹²)'],[true,'Hard wall']]},
+      {k:'g.tau',label:'Friction time τ',min:2e-13,max:5e-11,log:true,unit:'ps',entry:{scale:1e12,unit:'ps',digits:1},hint:'Energy lost to the surroundings: velocity decays as exp(−t/τ).'}])
+      gAll.append(control(c));
+    const b=benches[lab.sel],gSel=group('Selected row');
+    const pick=el('div','seg lx-rowpick');benches.forEach((x,i)=>{const bt=el('button','',String(i+1));bt.type='button';bt.style.setProperty('--c',x.color);bt.title=P.ROWS[x.id].name;bt.setAttribute('aria-pressed',String(i===lab.sel));bt.onclick=()=>{lab.sel=i;buildControls();drawAll();};pick.append(bt);});
+    const nm=el('div','lx-selname');nm.innerHTML=`<i style="background:${b.color}"></i>${P.ROWS[b.id].name}${P.ROWS[b.id].sub?' ('+P.ROWS[b.id].sub+')':''}`;
+    gSel.append(pick,nm);
+    const uses=USES[b.id],hasMol=uses.some(k=>/^[uaI][12]$/.test(k));
+    if(hasMol){const row=el('div','pv-control');const head=el('div','pv-control-head');head.append(el('span','pv-control-name','Molecule'));const sel=el('select','lx-select');
+      const o0=el('option','','Choose to fill in…');o0.value='';sel.append(o0);
+      for(const [k,m] of Object.entries(root.TpLessons.MOLECULES)){const o=el('option','',m.name);o.value=k;sel.append(o);}
+      sel.onchange=()=>{const m=root.TpLessons.MOLECULES[sel.value];if(!m)return;for(const k of uses){if(/^u[12]$/.test(k))b.p[k]=m.u;if(/^a[12]$/.test(k))b.p[k]=m.a;if(/^I[12]$/.test(k))b.p[k]=m.I;}
+        if(uses.some(k=>k==='u1'||k==='a1'||k==='I1'))b.p.tag1=short(m);if(uses.some(k=>k==='u2'||k==='a2'||k==='I2'))b.p.tag2=short(m);changed();setters.forEach(f=>f());};
+      row.append(head,sel);gSel.append(row);}
+    for(const k of [...uses,'d','r0','m']){const meta=META[k];if(k==='d'&&b.id==='lj'){gSel.append(control({k,rows:[lab.sel],...meta,label:'Contact distance (hard wall)',onlyHard:true}));continue;}
+      gSel.append(control({k,rows:[lab.sel],...meta}));}
+    ctl.append(gRows,gAll,gSel);
+  }
+  function rebuild(){stop();build();sizeRows();buildControls();syncPlotSeg();resetRun();}
+  /* ---------- guide ---------- */
+  function buildGuide(){
+    const gd=ctx.guide;gd.textContent='';
+    if(L.predict){const box=el('div','lx-predict');box.append(el('div','lx-kicker','Predict first'),el('p','lx-q',L.predict.q));
+      const opts=el('div','lx-opts');L.predict.options.forEach((t,i)=>{const bt=el('button','',t);bt.type='button';bt.onclick=()=>{guess=i;showGuess();};opts.append(bt);});
+      const fb=el('div','lx-feedback');const reveal=el('button','lx-link','Show the answer');reveal.type='button';reveal.onclick=()=>{box.dataset.revealed='1';showGuess();};
+      box.append(opts,fb,reveal);gd.append(box);
+      function showGuess(){opts.querySelectorAll('button').forEach((bt,i)=>{bt.setAttribute('aria-pressed',String(i===guess));
+          bt.classList.toggle('right',!!box.dataset.revealed&&i===L.predict.answer);bt.classList.toggle('wrong',!!box.dataset.revealed&&i===guess&&i!==L.predict.answer);});
+        if(box.dataset.revealed){fb.innerHTML='';fb.append(el('p','',(guess===L.predict.answer?'Right. ':guess!=null?'Not quite. ':'')+L.predict.explain));reveal.hidden=true;}
+        else fb.textContent=guess!=null?'Now press Start and watch.':'';}
+      ctx.reveal=()=>{if(guess!=null){box.dataset.revealed='1';showGuess();}};
+    }
+    if(isLab){gd.append(el('h3','','What you can do'));
+      const ul=el('ul');for(const t of ['Choose rows at the top of the controls; start with three, add more later.','Click a row number to change that row: charges, dipoles, angles, contact distance, start distance.','Drag the right partner along its row to set where it starts.','Switch the plot to log–log to compare how fast the interactions fade.','Rows marked “extra” go beyond the standard set of interactions.'])ul.append(el('li','',t));gd.append(ul);}
+    else{gd.append(el('h3','','What you see'),el('p','',L.see));
+      const ol=el('ol');for(const t of L.tasks)ol.append(el('li','',t));gd.append(el('h3','','Try this'),ol);}
+    const lg=el('div','lx-key');lg.innerHTML='<b>Key</b> Left partner fixed, right partner free (drag it to set the start). Arrows point from − to +. Pale yellow arrows: induced dipoles. F &lt; 0: attraction. Energies in kT, the thermal energy (2.5 kJ/mol at 298 K).';
+    gd.append(lg);
+  }
+  /* ---------- readouts ---------- */
+  function readouts(){
+    const kT=P.kT(g),sl=!!L.slopes;let h=`<table><thead><tr><th></th><th>r (Å)</th><th>φ (kT)</th><th>${sl?'slope':'F'}</th><th title="distance where |φ| = kT">|φ| = kT at</th></tr></thead><tbody>`;
+    for(const b of benches){const r=b.r*1e-10,phi=P.total(b.id,r,b.p,g,b.A)/kT,F=P.force(b.id,r,b.p,g,b.A),rk=P.rKT(b.id,b.p,g);
+      const third=sl?P.slope(b.id,b.r,b.p,g).toFixed(2):(g.hard&&b.r<=b.p.d+1e-6&&F<0)?'contact':fmtF(F);
+      h+=`<tr><td><i style="background:${b.color}"></i>${P.ROWS[b.id].short}</td><td>${b.r.toFixed(2)}</td><td>${fmtE(phi)}</td><td>${third}</td><td>${rk==null?'never':rk>=1999?'> 2000 Å':rk.toFixed(rk>=100?0:1)+' Å'}</td></tr>`;}
+    h+='</tbody></table>';
+    if(!sl)h+='<p class="lx-note">F &lt; 0: attraction. 1 kT = '+(kT*C.NA/1000).toFixed(2)+' kJ/mol at '+Math.round(g.T)+' K.</p>';
+    if(L.vdw){const m=vdwMol,lb=benches.find(x=>x.id==='london'),K=C.KE*(m.u*C.D)**2,a=lb.p.a1*1e-30,CK=K*K/(3*kT),CD=2*K*a,CL=0.75*lb.p.I1*C.E*a*a,S=CK+CD+CL;
+      h+=`<div class="lx-vdw"><b>van der Waals sum for two ${m.name.split(' ')[0].toLowerCase()} molecules</b> C = C<sub>Keesom</sub> + C<sub>Debye</sub> + C<sub>London</sub> (φ = −C/r⁶, 10⁻⁷⁹ J m⁶)`;
+      for(const [n,v,c] of [['Keesom',CK,'#1b9e6f'],['Debye',CD,'#c0882a'],['London',CL,'#2a78d6']])h+=`<div class="lx-bar1"><span>${n}</span><span class="lx-track"><span style="width:${(100*v/Math.max(S,1e-99)).toFixed(1)}%;background:${c}"></span></span><span>${(v*1e79).toFixed(v*1e79>=10?0:1)}</span></div>`;
+      h+=`<div class="lx-bar1 tot"><span>Sum</span><span></span><span>${(S*1e79).toFixed(0)}</span></div></div>`;}
+    ro.innerHTML=h;
+  }
+  /* ---------- drawing the benches ---------- */
+  let geo=null;
+  function drawBenches(){
+    const dpr=window.devicePixelRatio||1,W=benchCv.clientWidth,H=benchCv.clientHeight;if(!W||!H)return;
+    if(benchCv.width!==Math.round(W*dpr)||benchCv.height!==Math.round(H*dpr)){benchCv.width=Math.round(W*dpr);benchCv.height=Math.round(H*dpr);}
+    const c=benchCv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+    const n=benches.length,lane=H/n,rMax=viewMax(),left=Math.min(70,W*0.08),right=Math.min(60,W*0.06),s=(W-left-right)/rMax;
+    geo={lane,left,s};
+    const ink=css('--ink'),ink2=css('--ink-2'),line=css('--line'),muted=css('--muted'),dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
+    benches.forEach((b,i)=>{
+      const y0=i*lane,top=W<640?36:24,yr0=y0+lane-(lane>70?16:8),yc=(y0+top+yr0)/2+2,R=P.ROWS[b.id];
+      if(i>0){c.strokeStyle=line;c.setLineDash([4,4]);c.beginPath();c.moveTo(0,y0);c.lineTo(W,y0);c.stroke();c.setLineDash([]);}
+      if(isLab&&i===lab.sel){c.fillStyle=b.color+'12';c.fillRect(0,y0,W,lane);}
+      // header
+      c.font='700 13px "Atkinson Hyperlegible",system-ui';c.textBaseline='top';c.textAlign='left';
+      c.fillStyle=b.color;c.fillRect(10,y0+8,4,14);c.fillStyle=ink;
+      const title=R.name+(R.sub?' · '+R.sub:'');c.fillText(title,20,y0+7);let tx=20+c.measureText(title).width+8;
+      c.font='600 12px "JetBrains Mono",monospace';c.fillStyle=ink2;const nTxt='r⁻'+String(R.n).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);c.fillText(nTxt,tx,y0+8);tx+=c.measureText(nTxt).width+8;
+      if(R.extra){c.font='700 11px "Atkinson Hyperlegible",system-ui';const w=c.measureText('extra').width+10;c.strokeStyle=muted;c.strokeRect(tx,y0+7,w,16);c.fillStyle=muted;c.fillText('extra',tx+5,y0+9);}
+      const kT=P.kT(g),phi=P.total(b.id,b.r*1e-10,b.p,g,b.A)/kT;
+      c.textAlign='right';c.font='600 12.5px "JetBrains Mono",monospace';c.fillStyle=ink;
+      const narrow=W<640;if(narrow)c.font='600 11px "JetBrains Mono",monospace';
+      c.fillText(`r = ${b.r.toFixed(2)} Å  φ = ${fmtE(phi)} kT`+(narrow?'':(b.status==='rest'?'   at rest':b.status==='apart'?'   apart':'')),W-10,narrow?y0+25:y0+8);
+      // ruler
+      const yr=yr0;c.strokeStyle=line;c.lineWidth=1;c.beginPath();c.moveTo(left,yr);c.lineTo(left+rMax*s,yr);c.stroke();
+      const step=rMax>40?10:rMax>16?5:rMax>8?2:1;c.fillStyle=muted;c.textAlign='center';c.font='11px "JetBrains Mono",monospace';c.textBaseline='top';
+      for(let r=0;r<=rMax+1e-9;r+=step){const x=left+r*s;c.beginPath();c.moveTo(x,yr-3);c.lineTo(x,yr+3);c.stroke();if(lane>70)c.fillText(r+(r===0?'':' Å'),x,yr+3);}
+      // partners
+      const maxR=Math.max(6,Math.min((yr0-y0-top)/2-(lane>92?8:2),44)),f=b.id==='coulomb'?0.36:b.id==='ionDipole'||b.id==='ionDipoleRot'?0.43:b.id==='hbond'?0.3:0.5;
+      let ra=b.p.d*f*s,rb=b.p.d*(1-f)*s;const k=Math.min(1,maxR/Math.max(ra,rb));ra*=k;rb*=k;
+      const xa=left,xb=left+b.r*s;
+      drawPair(c,b,xa,yc,ra,xb,rb,dark);
+      if(b.p.tag1||b.p.tag2){c.font='600 12px "Atkinson Hyperlegible",system-ui';c.fillStyle=ink2;c.textAlign='center';c.textBaseline='top';
+        c.textBaseline='bottom';if(lane>92){c.fillText(b.p.tag1,xa,yc-ra-3);c.fillText(b.p.tag2,xb,yc-rb-3);}}
+      b._x=xb;b._y=yc;b._R=Math.max(rb,12);
+    });
+  }
+  function drawPair(c,b,xa,y,ra,xb,rb,dark){
+    const p=b.p,R=P.ROWS[b.id],kT=P.kT(g),str=Math.min(1,0.3+0.7*Math.tanh(Math.abs(R.phi(b.r*1e-10,p,g))/kT*2));
+    const proj=(t,ph)=>({ang:Math.atan2(Math.sin(t)*Math.cos(ph),Math.cos(t)),len:Math.hypot(Math.cos(t),Math.sin(t)*Math.cos(ph))});
+    const a=b.ang;const o1={dark},o2={dark};let k1,k2;
+    switch(R.anchor){case 'ion1':k1='ion';o1.q=p.Q1;break;case 'dipole1':k1='dipole';
+        if(R.rot){const q=proj(a.t1,a.p1);o1.ang=q.ang;o1.len=q.len;}else o1.ang=p.th1;break;
+      case 'polar1':k1='polar';o1.flicker=flick;break;case 'atom1':k1='atom';break;case 'donor1':k1='donor';break;}
+    switch(R.mover){case 'ion2':k2='ion';o2.q=p.Q2;break;case 'dipole2':k2='dipole';
+        if(R.rot){const q=proj(a.t2,a.p2);o2.ang=q.ang;o2.len=q.len;}else{o2.ang=p.th2;if(b.id==='dipoleDipole'){const q=proj(p.th2,p.Phi);o2.ang=q.ang;o2.len=q.len;}}break;
+      case 'polar2':k2='polar';{let ia=0;if(b.id==='ionInduced')ia=p.Q1>0?0:Math.PI;else if(b.id==='london')ia=D.inducedAngle(flick);else ia=D.inducedAngle(R.rot?o1.ang:p.th1);o2.induced={ang:ia,len:str};}break;
+      case 'atom2':k2='atom';break;case 'acceptor2':k2='acceptor';o2.ang=p.th2;break;}
+    if(k1==='polar'&&b.id==='london')o1.flicker=flick;
+    D.species(c,k1,xa,y,ra,o1);D.species(c,k2,xb,y,rb,o2);
+  }
+  function viewMax(){const m=Math.max(...benches.map(b=>Math.max(b.p.r0,b.r)));return m<=8?8:m<=10?10:m<=12?12:m<=16?16:m<=20?20:m<=30?30:Math.ceil(m/10)*10;}
+  function drawPlot(){root.TpPlot.draw(plotCv,{rows:benches,g,mode:plotMode,rMax:viewMax(),extras:!!L.plot?.extras});}
+  function drawAll(){drawBenches();drawPlot();readouts();clockText();}
+  function clockText(){const t=Math.max(...benches.map(b=>b.t));
+    clock.textContent=`⏱ 1 s = ${fmtT(curSpeed)}${speedMode==='auto'?' · auto':''}   simulated ${fmtT(t||0)}`;
+    auto.setAttribute('aria-pressed',String(speedMode==='auto'));}
+  /* ---------- run loop ---------- */
+  function frame(ts){
+    raf=requestAnimationFrame(frame);
+    const dtReal=lastTs?Math.min(0.05,(ts-lastTs)/1000):0;lastTs=ts;
+    if(ts-flickT>140){flick=Math.random()*2*Math.PI;flickT=ts;}
+    for(const b of benches)B.tumble(b,g);
+    if(running){
+      curSpeed=speedMode==='auto'?Math.min(1e-10,Math.max(1e-14,Math.min(...benches.map(b=>B.autoSpeed(b,g))))):SPEEDS[speedIdx];
+      if(!Number.isFinite(curSpeed))curSpeed=1e-12;
+      for(const b of benches)B.advance(b,curSpeed*dtReal,g);
+      if(benches.every(b=>b.status==='rest'||b.status==='apart')){running=false;finished=true;syncButtons();ctx.reveal?.();}
+    }
+    drawAll();
+  }
+  function syncButtons(){go.textContent=running?'Pause':finished?'Finished':benches.some(b=>b.t>0)?'Resume':'Start';go.disabled=finished&&!running;st.dataset.running=running?'1':'';}
+  function start(){if(finished)return;running=true;syncButtons();}
+  function stop(){running=false;syncButtons();}
+  function resetRun(){benches.forEach(b=>{B.reset(b);B.refresh(b,g);});finished=false;running=false;syncButtons();drawAll();}
+  function changed(){benches.forEach(b=>{B.refresh(b,g);if(b.status==='rest'||b.status==='apart')b.status='ready';});
+    if(finished){finished=false;syncButtons();}setters.forEach(f=>f());}
+  go.onclick=()=>running?stop():start();
+  again.onclick=()=>{resetRun();start();};
+  skip.onclick=()=>{benches.forEach(b=>B.settle(b,g));running=false;finished=true;syncButtons();ctx.reveal?.();drawAll();};
+  slow.onclick=()=>{if(speedMode==='auto')speedIdx=nearest(curSpeed);speedMode='manual';speedIdx=Math.max(0,speedIdx-1);curSpeed=SPEEDS[speedIdx];clockText();};
+  fast.onclick=()=>{if(speedMode==='auto')speedIdx=nearest(curSpeed);speedMode='manual';speedIdx=Math.min(SPEEDS.length-1,speedIdx+1);curSpeed=SPEEDS[speedIdx];clockText();};
+  auto.onclick=()=>{speedMode='auto';clockText();};
+  const nearest=v=>SPEEDS.reduce((bi,s,i)=>Math.abs(Math.log(s/v))<Math.abs(Math.log(SPEEDS[bi]/v))?i:bi,0);
+  /* dragging the right partner (or clicking a row in the Lab to select it) */
+  let drag=null;
+  benchCv.addEventListener('pointerdown',e=>{if(!geo)return;const r=benchCv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,i=Math.floor(y/geo.lane),b=benches[i];if(!b)return;
+    if(isLab&&i!==lab.sel){lab.sel=i;buildControls();}
+    if(Math.abs(x-b._x)<b._R+10){drag={b,i};running=false;syncButtons();benchCv.setPointerCapture(e.pointerId);}});
+  benchCv.addEventListener('pointermove',e=>{if(!drag)return;const r=benchCv.getBoundingClientRect(),x=e.clientX-r.left,b=drag.b;
+    const rA=Math.max(b.p.d,Math.min(viewMax(),(x-geo.left)/geo.s));b.r=+rA.toFixed(2);b.p.r0=b.r;b.v=0;b.t=0;b.status='ready';finished=false;syncButtons();setters.forEach(f=>f());});
+  benchCv.addEventListener('pointerup',()=>{drag=null;});
+  benchCv.addEventListener('pointercancel',()=>{drag=null;});
+  buildControls();buildGuide();syncPlotSeg();syncButtons();
+  raf=requestAnimationFrame(frame);
+  ctx.unmount=()=>{cancelAnimationFrame(raf);};
+  root.TpCurrent={get benches(){return benches;},g,start,stop,skip:()=>skip.onclick(),setPlot:m=>{plotMode=m;syncPlotSeg();}};
+  return ctx;
+}
+root.TpLesson={mount,PALETTE};
+})(typeof globalThis!=='undefined'?globalThis:this);

@@ -1,0 +1,136 @@
+/* Pair interactions: energies φ(r) in joules for one fixed partner (left) and one movable partner (right) on the x axis.
+ * Every row uses the textbook expression in SI units, divided by the relative permittivity εr where the medium screens it.
+ * Rows whose molecules rotate freely use the exact Boltzmann orientational average (a free energy, i.e. a potential of mean
+ * force). Far apart this gives the familiar r⁻⁴ / r⁻⁶ formulas; close in, where |φ| exceeds kT, it turns into the aligned result.
+ * Units of the parameter object p: charges in e, dipole moments u in D, polarisabilities α₀ in Å³ (i.e. ×4πε₀·10⁻³⁰ C²m²J⁻¹),
+ * ionisation energies I in eV (hν = I), angles in rad, distances in Å, masses in amu, ε_LJ in K. */
+(function(root){
+'use strict';
+const C={KB:1.380649e-23,E:1.602176634e-19,EPS0:8.8541878128e-12,H:6.62607015e-34,D:3.33564e-30,AMU:1.66053906660e-27,NA:6.02214076e23,ANG:1e-10};
+C.KE=1/(4*Math.PI*C.EPS0);
+const kT=g=>C.KB*g.T;
+
+/* ln(sinh x / x), stable for all x ≥ 0 */
+function lnSinhc(x){x=Math.abs(x);if(x<1e-3)return x*x/6-x**4/180;return x+Math.log1p(-Math.exp(-2*x))-Math.log(2*x);}
+
+/* Keesom: G(K) = ln<exp(K f)> from the generated table (cubic Hermite in ln K of ln G) */
+function keesomG(K){
+  const T=root.TpKeesomTable;K=Math.abs(K);
+  if(K<1e-3)return K*K/3;
+  const u=Math.log(K),s=(u-T.u0)/T.step,n=T.lnG.length;
+  if(s>=n-1)return 2*K-Math.log(6*K*K)+T.tailA/K;
+  const i=Math.floor(s),t=s-i,y=T.lnG,
+    y0=y[i],y1=y[i+1],m0=(i>0?(y[i+1]-y[i-1])/2:y[1]-y[0]),m1=(i+2<n?(y[i+2]-y[i])/2:y[n-1]-y[n-2]);
+  const h00=2*t**3-3*t*t+1,h10=t**3-2*t*t+t,h01=-2*t**3+3*t*t,h11=t**3-t*t;
+  return Math.exp(h00*y0+h10*m0+h01*y1+h11*m1);
+}
+/* Debye: average of exp(c(1+3t²)/2) over t = cosθ in [0,1] (32-point Gauss–Legendre on [0,1]) */
+const GL=(()=>{const n=32,x=[],w=[];for(let i=0;i<n;i++){let z=Math.cos(Math.PI*(i+0.75)/(n+0.5)),pp=0;
+  for(let k=0;k<100;k++){let p1=1,p2=0;for(let j=1;j<=n;j++){const p3=p2;p2=p1;p1=((2*j-1)*z*p2-(j-1)*p3)/j;}pp=n*(z*p1-p2)/(z*z-1);const dz=p1/pp;z-=dz;if(Math.abs(dz)<1e-15)break;}
+  x.push((z+1)/2);w.push(1/((1-z*z)*pp*pp));}return {x,w};})();
+function debyeG(c){
+  c=Math.abs(c);if(c<1e-4)return c;
+  if(c>40)return 2*c-Math.log(3*c);
+  let s=0;for(let i=0;i<GL.x.length;i++){const t=GL.x[i];s+=GL.w[i]*Math.exp(c*(1+3*t*t)/2-2*c);}
+  return 2*c+Math.log(s);
+}
+
+const uSI=d=>d*C.D, aSI=a=>a*1e-30; // α₀ as a volume (m³): α = 4πε₀ α₀'
+const nu=I=>I*C.E/C.H;
+
+/* Catalogue. n = exponent of the far-field distance dependence. extra = beyond the standard set (marked in the app).
+ * anchor/mover: how the two partners are drawn. phi(r[m],p,g) → J. Optional: formula (plain far-field formula) and aligned
+ * (orientation locked) for comparison curves. ang: how the averaged rows sample orientations for the animation. */
+const ROWS={
+  coulomb:{name:'Ion – ion',short:'Ion–ion',sub:'Coulomb',n:1,anchor:'ion1',mover:'ion2',
+    phi:(r,p,g)=>C.KE*p.Q1*p.Q2*C.E*C.E/(g.epsr*r)},
+  ionDipole:{name:'Ion – dipole, fixed',short:'Ion–dipole',sub:'',n:2,anchor:'ion1',mover:'dipole2',
+    phi:(r,p,g)=>-C.KE*p.Q1*C.E*uSI(p.u2)*Math.cos(p.th2)/(g.epsr*r*r)},
+  ionDipoleRot:{name:'Ion – dipole, rotating',short:'Ion–dipole, rot.',sub:'',n:4,extra:true,anchor:'ion1',mover:'dipole2',rot:'ionDipole',
+    x:(r,p,g)=>C.KE*Math.abs(p.Q1)*C.E*uSI(p.u2)/(g.epsr*kT(g)*r*r),
+    phi(r,p,g){return -kT(g)*lnSinhc(this.x(r,p,g));},
+    formula(r,p,g){return -kT(g)*this.x(r,p,g)**2/6;},
+    aligned(r,p,g){return -kT(g)*this.x(r,p,g);}},
+  dipoleDipole:{name:'Dipole – dipole, fixed',short:'Dipole–dipole',sub:'',n:3,anchor:'dipole1',mover:'dipole2',
+    phi:(r,p,g)=>-C.KE*uSI(p.u1)*uSI(p.u2)*(2*Math.cos(p.th1)*Math.cos(p.th2)-Math.sin(p.th1)*Math.sin(p.th2)*Math.cos(p.Phi))/(g.epsr*r**3)},
+  keesom:{name:'Dipole – dipole, rotating',short:'Keesom',sub:'Keesom',n:6,anchor:'dipole1',mover:'dipole2',rot:'keesom',
+    K:(r,p,g)=>C.KE*uSI(p.u1)*uSI(p.u2)/(g.epsr*kT(g)*r**3),
+    phi(r,p,g){return -kT(g)*keesomG(this.K(r,p,g));},
+    formula(r,p,g){return -kT(g)*this.K(r,p,g)**2/3;},
+    aligned(r,p,g){return -2*kT(g)*this.K(r,p,g);}},
+  ionInduced:{name:'Ion – induced dipole',short:'Ion–induced',sub:'',n:4,extra:true,anchor:'ion1',mover:'polar2',
+    phi:(r,p,g)=>-C.KE*(p.Q1*C.E)**2*aSI(p.a2)/(2*g.epsr*g.epsr*r**4)},
+  dipoleInduced:{name:'Dipole, fixed – induced dipole',short:'Dipole–induced',sub:'',n:6,extra:true,anchor:'dipole1',mover:'polar2',
+    phi:(r,p,g)=>-C.KE*uSI(p.u1)**2*aSI(p.a2)*(1+3*Math.cos(p.th1)**2)/(2*g.epsr*g.epsr*r**6)},
+  debye:{name:'Dipole, rotating – induced dipole',short:'Debye',sub:'Debye',n:6,anchor:'dipole1',mover:'polar2',rot:'debye',
+    c:(r,p,g)=>C.KE*uSI(p.u1)**2*aSI(p.a2)/(g.epsr*g.epsr*kT(g)*r**6),
+    phi(r,p,g){return -kT(g)*debyeG(this.c(r,p,g));},
+    formula(r,p,g){return -kT(g)*this.c(r,p,g);},
+    aligned(r,p,g){return -2*kT(g)*this.c(r,p,g);}},
+  london:{name:'Induced – induced dipole',short:'London',sub:'London',n:6,anchor:'polar1',mover:'polar2',
+    /* London: −(3/2) hν1ν2/(ν1+ν2) α1α2 / r⁶ (= −(3/4) hν α² / r⁶ for like molecules). The static εr does not screen it. */
+    phi:(r,p,g)=>{const n1=nu(p.I1),n2=nu(p.I2);return -1.5*C.H*n1*n2/(n1+n2)*aSI(p.a1)*aSI(p.a2)/r**6;},
+    bohr:(r,p,g)=>{const n1=nu(p.I1),n2=nu(p.I2);return -2*C.H*Math.sqrt(n1*n2)*aSI(p.a1)*aSI(p.a2)/r**6;}},
+  lj:{name:'Lennard-Jones 12-6',short:'Lennard-Jones',sub:'',n:6,anchor:'atom1',mover:'atom2',ownCore:true,
+    phi:(r,p,g)=>{const s6=(p.sig*C.ANG/r)**6;return 4*p.epsK*C.KB*(g.hard?-s6:s6*s6-s6);}},
+  hbond:{name:'Hydrogen bond',short:'H-bond',sub:'charge – dipole',n:2,anchor:'donor1',mover:'acceptor2',
+    /* the δ+ hydrogen of the donor is a point charge; the acceptor's lone pair is the negative end of its dipole */
+    phi:(r,p,g)=>-C.KE*p.qH*C.E*uSI(p.u2)*Math.cos(p.th2)/(g.epsr*r*r)},
+};
+const ORDER=['coulomb','ionDipole','ionDipoleRot','dipoleDipole','keesom','ionInduced','dipoleInduced','debye','london','lj','hbond'];
+
+/* Default parameters of each row (species chosen to give familiar numbers). */
+const DEF={Q1:1,Q2:-1,u1:1.85,u2:1.85,a1:1.46,a2:1.46,I1:12.6,I2:12.6,th1:0,th2:0,Phi:0,qH:0.15,epsK:120,sig:3.4,d:2.8,r0:20,m:18,
+  tag1:'',tag2:''};
+const ROW_DEF={
+  coulomb:{Q1:1,Q2:-1,d:2.8,r0:20,m:35.45,tag1:'Na⁺',tag2:'Cl⁻'},
+  ionDipole:{Q1:1,d:2.35,r0:16,tag1:'Na⁺',tag2:'H₂O'},
+  ionDipoleRot:{Q1:1,d:2.35,r0:10,tag1:'Na⁺',tag2:'H₂O'},
+  dipoleDipole:{d:2.8,r0:10,tag1:'H₂O',tag2:'H₂O'},
+  keesom:{d:2.8,r0:7,tag1:'H₂O',tag2:'H₂O'},
+  ionInduced:{Q1:1,a2:2.6,d:3.0,r0:10,m:16,tag1:'Na⁺',tag2:'CH₄'},
+  dipoleInduced:{a2:2.6,d:3.3,r0:7,m:16,tag1:'H₂O',tag2:'CH₄'},
+  debye:{a2:2.6,d:3.3,r0:6,m:16,tag1:'H₂O',tag2:'CH₄'},
+  london:{a1:2.6,a2:2.6,I1:12.6,I2:12.6,d:3.8,r0:7,m:16,tag1:'CH₄',tag2:'CH₄'},
+  lj:{epsK:120,sig:3.4,d:3.82,r0:8,m:39.95,tag1:'Ar',tag2:'Ar'},
+  hbond:{qH:0.15,d:1.9,r0:8,tag1:'O–H',tag2:':O'},
+};
+const rowDefaults=id=>({...DEF,...ROW_DEF[id]});
+
+/* Repulsion. 'hard': a wall at the contact distance d. 'soft': A/r¹², with A set so the pair rests exactly at r = d
+ * when it attracts there (A = d¹³ φ'(d)/12), and at least A = 0.001 kT d¹² so that like charges still cannot overlap. */
+function coreA(id,p,g){
+  const R=ROWS[id],d=p.d*C.ANG,h=d*1e-5,slope=(R.phi(d+h,p,g)-R.phi(d-h,p,g))/(2*h);
+  return Math.max(d**13*slope/12,1e-3*kT(g)*d**12);
+}
+function total(id,r,p,g,A){
+  const R=ROWS[id];let v=R.phi(r,p,g);
+  if(!g.hard&&!R.ownCore)v+=(A??coreA(id,p,g))/r**12;
+  return v;
+}
+function force(id,r,p,g,A){const h=r*1e-6;return -(total(id,r+h,p,g,A)-total(id,r-h,p,g,A))/(2*h);}
+/* Distance (Å) where the attraction alone equals kT in size, searching inward from 2000 Å; null if it never does. */
+function rKT(id,p,g){
+  const R=ROWS[id],f=r=>Math.abs(R.phi(r*C.ANG,p,g))-kT(g);
+  let hi=2000;if(f(hi)>0)return 2000;let lo=hi;
+  while(lo>0.5){lo/=1.25;if(f(lo)>0)break;}
+  if(f(lo)<=0)return null;
+  for(let i=0;i<60;i++){const m=(lo+hi)/2;if(f(m)>0)lo=m;else hi=m;}
+  return (lo+hi)/2;
+}
+/* Local exponent d ln|φ| / d ln r at r (Å): −1, −2, −3, −4, −6 far from contact. */
+function slope(id,rA,p,g){const R=ROWS[id],r=rA*C.ANG,h=1e-4;const a=Math.abs(R.phi(r*(1+h),p,g)),b=Math.abs(R.phi(r*(1-h),p,g));
+  if(!a||!b)return NaN;return (Math.log(a)-Math.log(b))/(Math.log(1+h)-Math.log(1-h));}
+
+/* Orientation energy w/kT for the animation of rotating rows (Metropolis sampling of the drawn arrows).
+ * a = {t1,p1,t2,p2}: polar and azimuthal angles of the two dipoles (polar angle from +x). */
+function orientEnergy(id,r,p,g,a){
+  const R=ROWS[id],ct1=Math.cos(a.t1),ct2=Math.cos(a.t2),st1=Math.sin(a.t1),st2=Math.sin(a.t2);
+  if(R.rot==='ionDipole')return -Math.sign(p.Q1)*R.x(r,p,g)*ct2;
+  if(R.rot==='keesom')return -R.K(r,p,g)*(2*ct1*ct2-st1*st2*Math.cos(a.p2-a.p1));
+  if(R.rot==='debye')return -R.c(r,p,g)*(1+3*ct1*ct1)/2;
+  return 0;
+}
+
+root.TpPhysics={C,ROWS,ORDER,rowDefaults,coreA,total,force,rKT,slope,orientEnergy,keesomG,debyeG,lnSinhc,nu,kT};
+})(typeof globalThis!=='undefined'?globalThis:this);

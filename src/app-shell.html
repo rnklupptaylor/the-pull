@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>@@NAME@@ · How molecules attract</title>
+<link rel="icon" href="@@FAVICON@@">
+<meta name="description" content="Interactive lessons on the forces between ions, dipoles and molecules: Coulomb, ion–dipole, Keesom, Debye, London, Lennard-Jones and hydrogen bonds, all measured against kT.">
+<style>@@INCLUDE:src/styles/fonts.css@@</style>
+<style>@@INCLUDE:src/styles/base.css@@</style>
+<style>@@INCLUDE:src/styles/start.css@@</style>
+<style>@@INCLUDE:src/styles/lesson.css@@</style>
+</head>
+<body>
+<main id="start" class="start">
+  <div class="start-shell">
+    <header class="start-head">
+      <div class="start-heading">
+        <h1 id="startLogo"></h1>
+        <p class="start-intro">Ask why salt dissolves, why water is so sticky and why even argon condenses. Let two molecules meet and measure every attraction against the thermal energy kT.</p>
+      </div>
+      <div class="start-controls"><div class="start-control-group"><span class="start-control-label">Appearance</span><div id="startTheme"></div></div></div>
+    </header>
+    <nav id="startLessons" class="start-grid" aria-label="Lessons, Lab and Theory"></nav>
+    <footer class="start-foot"><span>Start anywhere. Return here with the logo. Concept: Prof. Robin N. Klupp Taylor (FAU Erlangen-Nürnberg); developed with ChatGPT (2025) and Claude (2026).</span><span>@@NAME@@ <span class="start-version">@@VERSION@@</span></span></footer>
+  </div>
+</main>
+<div id="app" hidden>
+  <header class="top">
+    <span id="topLogo"></span>
+    <div class="top-lesson"><span id="topNum" class="top-num"></span><span id="topName" class="top-name"></span></div>
+    <div class="top-tools"><div id="topTheme"></div><a class="icon-btn" href="#theory">Theory</a></div>
+  </header>
+  <main id="lessonView" class="lesson">
+    <h1 id="lessonQuestion" class="lesson-question"></h1>
+    <nav class="pane-tabs" id="paneTabs" aria-label="Lesson panels">
+      <button type="button" data-pane="controls">Controls</button>
+      <button type="button" data-pane="guide">Guide</button>
+    </nav>
+    <div class="lesson-grid">
+      <section id="lessonStage" class="panel stage" aria-label="Simulation"></section>
+      <aside class="side">
+        <section class="panel controls-panel"><h2>Controls</h2><div id="lessonControls"></div></section>
+        <section class="panel guide"><h2>Guide</h2><div id="lessonGuide"></div></section>
+      </aside>
+    </div>
+  </main>
+</div>
+<script>@@INCLUDE:src/physics/keesom-table.js@@</script>
+<script>@@INCLUDE:src/physics/interactions.js@@</script>
+<script>@@INCLUDE:src/physics/bench.js@@</script>
+<script>@@INCLUDE:src/content/lessons.js@@</script>
+<script>@@INCLUDE:src/content/theory.js@@</script>
+<script>@@INCLUDE:src/ui/brand.js@@</script>
+<script>@@INCLUDE:src/ui/draw.js@@</script>
+<script>@@INCLUDE:src/ui/cards.js@@</script>
+<script>@@INCLUDE:src/ui/slider.js@@</script>
+<script>@@INCLUDE:src/ui/plot.js@@</script>
+<script>@@INCLUDE:src/ui/lesson.js@@</script>
+<script>@@INCLUDE:src/ui/app.js@@</script>
+</body>
+</html>
