@@ -26,9 +26,10 @@ const META={Q1:{label:'Charge Q₁ (left)',seg:chargeSeg,unit:'e'},Q2:{label:'Ch
   d:{label:'Contact distance',min:1.5,max:5,step:0.01,unit:'Å'},r0:{label:'Start distance',min:2,max:30,step:0.1,unit:'Å'},
   m:{label:'Mass of the right partner',min:1,max:200,step:0.1,unit:'amu',hint:'Heavier partners move more slowly; the end point does not change.'}};
 
+const THERMAL={k:'g.thermal',label:'Thermal motion',seg:[[false,'Off'],[true,'On']],hint:'Random kicks from the surroundings at temperature T. The partner then never rests; it jiggles, and escapes if the pull is only a few kT.'};
 function mount(ctx){
   const L=ctx.lesson,isLab=L.id==='lab',lab={sel:0,chosen:['coulomb','keesom','london']};
-  const g={T:298,epsr:1,hard:false,tau:2e-12};
+  const g={T:298,epsr:1,hard:false,tau:2e-12,thermal:false};
   let benches=[],running=false,finished=false,speedMode='manual',speedIdx=4,curSpeed=1e-12,raf=0,lastTs=0,flick=0,flickT=0,plotMode=L.plot?.log?'log':'lin',plotQty='phi',guess=null;
   const G0={...g};
   function build(){
@@ -127,6 +128,7 @@ function mount(ctx){
     for(const c of [{k:'g.T',label:'Temperature T',min:50,max:400,step:1,unit:'K'},
       {k:'g.epsr',label:'Relative permittivity εr',min:1,max:100,log:true,step:0.1,presets:[['Vacuum',1],['Water',78]],hint:'Screens every row except London dispersion.'},
       {k:'g.hard',label:'Repulsion',seg:[[false,'Soft (r⁻¹²)'],[true,'Hard wall']]},
+      THERMAL,
       {k:'g.tau',label:'Friction time τ',min:2e-13,max:5e-11,log:true,unit:'ps',entry:{scale:1e12,unit:'ps',digits:1},hint:'Energy lost to the surroundings: velocity decays as exp(−t/τ).'}])
       gAll.append(control(c));
     const b=benches[lab.sel],gSel=group('Selected row');
@@ -248,7 +250,7 @@ function mount(ctx){
       if(!Number.isFinite(curSpeed))curSpeed=1e-12;
       for(const b of benches){B.advance(b,curSpeed*dtReal,g);
         // at contact and moving less than 0.02 Å per real second: the rest of the settling is invisible, so finish it now
-        if(b.status==='running'&&b.r<b.p.d+0.05&&Math.abs(b.v)*curSpeed<2e-12)B.settle(b,g);}
+        if(!g.thermal&&b.status==='running'&&b.r<b.p.d+0.05&&Math.abs(b.v)*curSpeed<2e-12)B.settle(b,g);}
       if(benches.every(b=>b.status==='rest'||b.status==='apart')){running=false;finished=true;syncButtons();ctx.reveal?.();}
     }
     drawAll();
@@ -287,5 +289,5 @@ function mount(ctx){
   root.TpCurrent={get benches(){return benches;},g,start,stop,skip:()=>skip.onclick(),setPlot:m=>{plotMode=m;syncPlotSeg();}};
   return ctx;
 }
-root.TpLesson={mount,PALETTE};
+root.TpLesson={mount,PALETTE,THERMAL};
 })(typeof globalThis!=='undefined'?globalThis:this);

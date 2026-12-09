@@ -8,7 +8,9 @@ const SECTIONS=[
   <p>Notation: Q, q charges; u dipole moment (1 D = 3.336 × 10⁻³⁰ C m); α₀ polarisability, given as a volume α₀/(4πε₀) in Å³ (= 10⁻³⁰ m³); hν ionisation energy; θ angle of a dipole to the line joining the partners; Φ twist angle between two dipoles about that line; εr relative permittivity of the medium; F = −dφ/dr the force (F &lt; 0: attraction).</p>`},
  {id:'coulomb',title:'Ion – ion (Coulomb)',lesson:'charges',html:`
   ${eq('φ(r) = Q₁Q₂ / (4πε₀ εr r)')}
-  <p>The slowest decay of all, r⁻¹. Na⁺ and Cl⁻ touching at 2.8 Å: −200 kT in vacuum. A medium screens the field: in water (εr = 78) the same contact energy is only about −2.6 kT, which is why salts dissolve. The distance where |φ| = kT for two unit charges is the Bjerrum length, 560 Å in vacuum and 7 Å in water.</p>`},
+  <p>The slowest decay of all, r⁻¹. Na⁺ and Cl⁻ touching at 2.8 Å: −200 kT in vacuum. A medium screens the field: in water (εr = 78) the same contact energy is only about −2.6 kT. The distance where |φ| = kT for two unit charges is the Bjerrum length, 560 Å in vacuum and 7 Å in water. Bulk screening is an approximation that holds once a few water layers separate the ions; touching ions have no water between them.</p>
+  <p>Why salt dissolves: breaking up the crystal lattice costs about 787 kJ/mol for NaCl, and water binding to the separated ions (hydration) gives back about 784 kJ/mol. The small remaining cost, about +4 kJ/mol, is outweighed by the entropy the ions gain in solution. Screening is what lets thermal motion separate a pair once it is hydrated.</p>
+  <p>Thermal motion (switch in lesson 01 and the Lab): random kicks that balance the friction at temperature T (Langevin dynamics). Because two partners move in three dimensions, their separation r also feels an entropic push 2kT/r: there is more room further out.</p>`},
  {id:'iondipole',title:'Ion – dipole',lesson:'hydration',html:`
   ${eq('fixed:  φ(r, θ) = −Q u cos θ / (4πε₀ εr r²)')}
   ${eq('freely rotating, far away:  φ(r) = −Q² u² / (6 (4πε₀ εr)² kT r⁴)')}

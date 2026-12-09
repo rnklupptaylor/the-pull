@@ -12,7 +12,11 @@ function make(id,over={}){
   return {id,p,r:p.r0,v:0,t:0,status:'ready',A:null,ang:{t1:0,p1:0,t2:0,p2:0},touched:false};
 }
 function refresh(b,g){b.A=P.coreA(b.id,b.p,g);}
-function accel(b,r,g){return P.force(b.id,r,b.p,g,b.A)/(b.p.m*C.AMU);}
+/* With thermal motion on, the separation r of two partners free to move in 3D also feels the entropic push 2kT/r
+ * (there is more room at larger r: the radial part of Brownian motion in 3D). */
+function accel(b,r,g){let F=P.force(b.id,r,b.p,g,b.A);if(g.thermal)F+=2*P.kT(g)/r;return F/(b.p.m*C.AMU);}
+/* standard normal random number (Box–Muller) */
+function gauss(){let u=0;while(u===0)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random());}
 function wallR(b,g){return g.hard||b.p.hardOnly?b.p.d*C.ANG:0;}
 
 /* Advance one bench by simulated time T (s). Returns number of steps taken. */
@@ -20,7 +24,7 @@ function advance(b,T,g,maxSteps=20000){
   if(b.status==='rest'||b.status==='apart')return 0;
   if(b.A==null)refresh(b,g);
   b.status='running';
-  let r=b.r*C.ANG,v=b.v,a=accel(b,r,g),left=T,steps=0;const wall=wallR(b,g),tau=g.tau,m=b.p.m*C.AMU;
+  let r=b.r*C.ANG,v=b.v,a=accel(b,r,g),left=T,steps=0;const wall=wallR(b,g),tau=g.tau,m=b.p.m*C.AMU,kTm=P.kT(g)/m;
   while(left>0&&steps<maxSteps){
     let dt=DT_MAX;
     if(Math.abs(v)>0)dt=Math.min(dt,MOVE/Math.abs(v));
@@ -28,7 +32,8 @@ function advance(b,T,g,maxSteps=20000){
     dt=Math.max(DT_MIN,Math.min(dt,left));
     v+=0.5*dt*a;               // half kick
     r+=dt*v;                   // drift
-    v*=Math.exp(-dt/tau);      // friction (exact for this sub-step)
+    {const e=Math.exp(-dt/tau);v*=e;  // friction (exact for this sub-step)
+     if(g.thermal)v+=Math.sqrt(kTm*(1-e*e))*gauss();}  // thermal kicks that balance the friction (Langevin, same T and τ)
     if(wall&&r<wall){r=wall;if(v<0){v=0;b.touched=true;}}
     a=accel(b,r,g);
     v+=0.5*dt*a;               // half kick
@@ -38,12 +43,12 @@ function advance(b,T,g,maxSteps=20000){
   b.r=r/C.ANG;b.v=v;
   // at rest: kinetic energy and the work a force would do over 0.01 Å both far below kT
   const kTv=P.kT(g),F=a*m,pushIn=wall&&b.r<=b.p.d+1e-9&&F<0;
-  if(0.5*m*v*v<1e-4*kTv&&(Math.abs(F)*1e-10<1e-5*kTv||pushIn))b.status='rest';
-  if(b.r>80&&v>0)b.status='apart';
+  if(!g.thermal&&0.5*m*v*v<1e-4*kTv&&(Math.abs(F)*1e-10<1e-5*kTv||pushIn))b.status='rest';
+  if(b.r>(g.thermal&&b.p.apartR?b.p.apartR:80)&&v>0)b.status='apart';
   return steps;
 }
 /* Integrate until the bench rests (or a time limit), for "Skip to the end". */
-function settle(b,g,limit=2e-8){let n=0;while(b.status!=='rest'&&b.status!=='apart'&&b.t<limit&&n<4000){advance(b,2e-13,g,50000);n++;}return b;}
+function settle(b,g,limit=g.thermal?3e-10:2e-8){let n=0;while(b.status!=='rest'&&b.status!=='apart'&&b.t<limit&&n<4000){advance(b,2e-13,g,50000);n++;}return b;}
 function reset(b){b.r=b.p.r0;b.v=0;b.t=0;b.status='ready';b.touched=false;}
 /* simulated seconds per real second that make the fastest motion about `target` Å per second on screen */
 function autoSpeed(b,g,target=8){
