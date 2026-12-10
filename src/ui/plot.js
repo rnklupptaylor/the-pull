@@ -34,8 +34,11 @@ function draw(cv,M){
   const absMax=Math.max(...curves.flatMap(c=>c.map(p=>Math.abs(p[1])).filter(Number.isFinite)),1e-30);
   if(log){if(force){y1=10**Math.ceil(Math.log10(absMax));y0=y1*1e-7;}
     else{y0=1e-4*U;y1=1e3*U;if(absMax<10*U)y1=100*U;if(absMax>1e3*U)y1=1e4*U;if(inJ){y0=10**Math.floor(Math.log10(y0));y1=10**Math.ceil(Math.log10(y1));}}}
-  else{let mn=force?0:-2*U;for(const c of curves)for(const [r,v] of c)if(Number.isFinite(v)&&r>=dMin*0.97)mn=Math.min(mn,v);
-    if(force){if(mn>=0)mn=-1e-3;}else mn=Math.max(mn,-400*U);y0=mn*1.12;y1=Math.max(force?-y0*0.3:1.5*U,-y0*0.45);}
+  else{// range from the curves at and beyond contact (inside contact only the steep wall); repulsive curves set the top
+    let mn=force?0:-2*U,mx=0;for(const c of curves)for(const [r,v] of c)if(Number.isFinite(v)&&r>=dMin*0.97){mn=Math.min(mn,v);}
+    M.rows.forEach((b,i)=>{for(const [r,v] of curves[i])if(Number.isFinite(v)&&r>=b.p.d)mx=Math.max(mx,v);});
+    if(force){if(mn>=0)mn=-1e-3;mx=Math.min(mx,-mn*20+1);}else{mn=Math.max(mn,-400*U);mx=Math.min(mx,400*U);}
+    y0=mn*1.12;y1=Math.max(force?-y0*0.3:1.5*U,-y0*0.45,mx*1.12);if(mx*1.12>-y0*4)y0=Math.min(y0,-mx*0.25);}
   const X=r=>L+pw*(log?Math.log(r/rMin)/Math.log(rMax/rMin):(r-rMin)/(rMax-rMin));
   const Y=v=>log?Tp+ph*(1-Math.log(Math.max(v,y0*1e-3)/y0)/Math.log(y1/y0)):Tp+ph*(y1-v)/(y1-y0);
   let narrowJ=false,expJ=0; // narrow screens: one shared power of ten in the axis title

@@ -35,7 +35,7 @@ function mount(ctx){
   const shown=()=>{const v=benches.filter(b=>!b.hidden);return v.length?v:benches;};
   function build(){
     const specs=isLab?lab.chosen.map(id=>({id})):L.rows;
-    benches=specs.map((s,i)=>{const b=B.make(s.id,s.over||{});b.color=isLab?PALETTE[P.ORDER.indexOf(s.id)]:PALETTE[i];
+    benches=specs.map((s,i)=>{const b=B.make(s.id,s.over||{});b.color=isLab?PALETTE[P.ORDER.indexOf(s.id)]:PALETTE[i];b.hidden=!!s.hidden;b.suffix=s.suffix||'';
             return b;});
     benches.forEach(b=>B.refresh(b,g));
   }
@@ -57,14 +57,14 @@ function mount(ctx){
   const legend=el('div','lx-legend');
   legend.addEventListener('click',e=>{const bt=e.target.closest('.lx-leg');if(!bt)return;const b=benches[+bt.dataset.i];
     if(!b.hidden&&shown().length<=1)return; // keep at least one row
-    b.hidden=!b.hidden;sizeRows();syncPlotSeg();drawAll();});plotHead.append(qseg,ptitle,legend,useg,pseg);plotWrap.append(plotHead,plotCv);
+    b.hidden=!b.hidden;sizeRows();syncPlotSeg();setters.forEach(f=>f());drawAll();});plotHead.append(qseg,ptitle,legend,useg,pseg);plotWrap.append(plotHead,plotCv);
   st.append(bar,benchCv,plotWrap);
   function syncPlotSeg(){pseg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===plotMode)));
     qseg.querySelectorAll('button').forEach(b=>{const on=b.dataset.q===plotQty;b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-selected',String(on));});
     useg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.u===plotUnit)));
     const F=plotQty==='force';useg.hidden=F;
     const uT=plotUnit==='J'?' (J)':' / kT';ptitle.innerHTML=plotMode==='log'?(F?'Attractive force |F| against r, logarithmic axes':'Attraction |φ|'+uT+' against r, logarithmic axes'):(F?'Force F(r) on the right partner':'Interaction potential φ(r)'+uT);
-    legend.innerHTML=benches.map((b,i)=>benches.length>1?`<button type="button" class="lx-leg" data-i="${i}" aria-pressed="${!b.hidden}" title="Show or hide this row"><i style="background:${b.color}"></i>${P.ROWS[b.id].short}</button>`:`<span><i style="background:${b.color}"></i>${P.ROWS[b.id].short}</span>`).join('')+(L.plot?.extras?'<span class="lx-dash">– – Keesom formula</span><span class="lx-dot">··· aligned</span>':'');}
+    legend.innerHTML=benches.map((b,i)=>benches.length>1?`<button type="button" class="lx-leg" data-i="${i}" aria-pressed="${!b.hidden}" title="Show or hide this row"><i style="background:${b.color}"></i>${P.ROWS[b.id].short}${b.suffix?' ('+b.suffix+')':''}</button>`:`<span><i style="background:${b.color}"></i>${P.ROWS[b.id].short}</span>`).join('')+(L.plot?.extras?'<span class="lx-dash">– – Keesom formula</span><span class="lx-dot">··· aligned</span>':'');}
   function sizeRows(){const n=Math.max(1,shown().length);st.style.setProperty('--bench-min',n*(n>6?34:n>4?46:62)+'px');st.style.setProperty('--bench-min-n',n*(n>4?36:52)+'px');st.style.setProperty('--bench-fr',(n<=2?n*0.55:Math.min(n*0.45,1.9))+'fr');}
   sizeRows();
   /* ---------- controls ---------- */
@@ -81,6 +81,11 @@ function mount(ctx){
   function control(c){
     if(c.molecule)return moleculeControl(c);
     if(c.hbPair)return pairControl(c);
+    if(c.showRow!=null){const row=el('div','pv-control'),head=el('div','pv-control-head');head.append(el('span','pv-control-name',c.label));row.append(head);
+      const seg=el('div','seg');for(const [v,t] of [[false,'Off'],[true,'On']]){const bt=el('button','',t);bt.type='button';bt.onclick=()=>{const b=benches[c.showRow];if(!b)return;b.hidden=!v;
+          if(v&&!b.t&&benches.some(q=>q.t>0)){B.reset(b);B.refresh(b,g);}sizeRows();syncPlotSeg();setters.forEach(f=>f());drawAll();};seg.append(bt);}
+      const sync=()=>seg.querySelectorAll('button').forEach((bt,i)=>bt.setAttribute('aria-pressed',String((i===1)===!benches[c.showRow]?.hidden)));
+      row.append(seg);if(c.hint)row.append(el('span','pv-hint',c.hint));sync();setters.push(sync);return row;}
     if(c.seg){const row=el('div','pv-control'),head=el('div','pv-control-head');head.append(el('span','pv-control-name',c.label));row.append(head);
       const seg=el('div','seg');for(const [v,t] of c.seg){const bt=el('button','',t);bt.type='button';bt.onclick=()=>{setV(c,v);sync();};seg.append(bt);}
       const sync=()=>seg.querySelectorAll('button').forEach((bt,i)=>bt.setAttribute('aria-pressed',String(c.seg[i][0]===getV(c))));
@@ -89,6 +94,7 @@ function mount(ctx){
     if(c.presets){const pr=el('div','lx-presets');for(const [t,v] of c.presets){const bt=el('button','',t);bt.type='button';bt.onclick=()=>{setV(c,v);s.set(v);};pr.append(bt);}s.row.querySelector('.pv-control-head').after(pr);}
     setters.push(()=>s.set(getV(c)));
     if(c.onlyHard)setters.push(()=>{s.row.hidden=!g.hard;});
+    if(c.onlyRow!=null)setters.push(()=>{s.row.hidden=!!benches[c.onlyRow]?.hidden;});
     return s.row;
   }
   function pairControl(c){
@@ -189,7 +195,7 @@ function mount(ctx){
     const kT=P.kT(g),sl=!!L.slopes;let h=`<table><thead><tr><th></th><th>r (Å)</th><th>φ (kT)</th><th>${sl?'slope':'F'}</th><th title="distance where |φ| = kT">|φ| = kT at</th></tr></thead><tbody>`;
     for(const b of shown()){const r=b.r*1e-10,phi=P.total(b.id,r,b.p,g,b.A)/kT,F=P.force(b.id,r,b.p,g,b.A),rk=P.rKT(b.id,b.p,g);
       const third=sl?P.slope(b.id,b.r,b.p,g).toFixed(2):(g.hard&&b.r<=b.p.d+1e-6&&F<0)?'contact':fmtF(F);
-      h+=`<tr><td><i style="background:${b.color}"></i>${P.ROWS[b.id].short}</td><td>${b.r.toFixed(2)}</td><td>${fmtE(phi)}</td><td>${third}</td><td>${rk==null?'never':rk>=1999?'> 2000 Å':rk.toFixed(rk>=100?0:1)+' Å'}</td></tr>`;}
+      h+=`<tr><td><i style="background:${b.color}"></i>${P.ROWS[b.id].short}${b.suffix?' ('+b.suffix+')':''}</td><td>${b.r.toFixed(2)}</td><td>${fmtE(phi)}</td><td>${third}</td><td>${rk==null?'never':rk>=1999?'> 2000 Å':rk.toFixed(rk>=100?0:1)+' Å'}</td></tr>`;}
     h+='</tbody></table>';
     if(!sl)h+='<p class="lx-note">F &lt; 0: attraction. 1 kT = '+(kT*C.NA/1000).toFixed(2)+' kJ/mol at '+Math.round(g.T)+' K.</p>';
     if(L.vdw){const m=vdwMol,lb=benches.find(x=>x.id==='london'),K=C.KE*(m.u*C.D)**2,a=lb.p.a1*1e-30,CK=K*K/(3*kT),CD=2*K*a,CL=0.75*lb.p.I1*C.E*a*a,S=CK+CD+CL;
@@ -214,7 +220,7 @@ function mount(ctx){
       // header
       c.font='700 13px "Atkinson Hyperlegible",system-ui';c.textBaseline='top';c.textAlign='left';
       c.fillStyle=b.color;c.fillRect(10,y0+8,4,14);c.fillStyle=ink;
-      const title=R.name+(R.sub?' · '+R.sub:'');c.fillText(title,20,y0+7);let tx=20+c.measureText(title).width+8;
+      const title=R.name+(R.sub?' · '+R.sub:'')+(b.suffix?' · '+b.suffix:'');c.fillText(title,20,y0+7);let tx=20+c.measureText(title).width+8;
       c.font='600 12px "JetBrains Mono",monospace';c.fillStyle=ink2;const nTxt='r⁻'+String(R.n).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);c.fillText(nTxt,tx,y0+8);tx+=c.measureText(nTxt).width+8;
       const kT=P.kT(g),phi=P.total(b.id,b.r*1e-10,b.p,g,b.A)/kT;
       c.textAlign='right';c.font='600 12.5px "JetBrains Mono",monospace';c.fillStyle=ink;
