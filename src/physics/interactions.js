@@ -105,20 +105,20 @@ const hbPair=k=>{const P=HB_PAIRS[k]||HB_PAIRS.ww;return {pair:k in HB_PAIRS?k:'
 const ORDER=['coulomb','ionDipole','ionDipoleRot','dipoleDipole','keesom','ionInduced','dipoleInduced','debye','london','lj','hbond'];
 
 /* Default parameters of each row (species chosen to give familiar numbers). */
-const DEF={Q1:1,Q2:-1,u1:1.85,u2:1.85,a1:1.46,a2:1.46,I1:12.6,I2:12.6,th1:0,th2:0,Phi:0,qH:0.15,epsK:120,sig:3.4,d:2.8,r0:20,m:18,
+const DEF={Q1:1,Q2:-1,u1:1.85,u2:1.85,a1:1.46,a2:1.46,I1:12.6,I2:12.6,th1:0,th2:0,Phi:0,qH:0.15,epsK:120,sig:3.4,d:2.8,r0:10,m:18,
   tag1:'',tag2:''};
 const ROW_DEF={
-  coulomb:{Q1:1,Q2:-1,d:2.8,r0:20,m:35.45,tag1:'Na⁺',tag2:'Cl⁻'},
-  ionDipole:{Q1:1,d:2.35,r0:16,tag1:'Na⁺',tag2:'H₂O'},
+  coulomb:{Q1:1,Q2:-1,d:2.8,r0:10,m:35.45,tag1:'Na⁺',tag2:'Cl⁻'},
+  ionDipole:{Q1:1,d:2.35,r0:10,tag1:'Na⁺',tag2:'H₂O'},
   ionDipoleRot:{Q1:1,d:2.35,r0:10,tag1:'Na⁺',tag2:'H₂O'},
   dipoleDipole:{d:2.8,r0:10,tag1:'H₂O',tag2:'H₂O'},
-  keesom:{d:2.8,r0:7,tag1:'H₂O',tag2:'H₂O'},
+  keesom:{d:2.8,r0:10,tag1:'H₂O',tag2:'H₂O'},
   ionInduced:{Q1:1,a2:2.6,d:3.0,r0:10,m:16,tag1:'Na⁺',tag2:'CH₄'},
-  dipoleInduced:{a2:2.6,d:3.3,r0:7,m:16,tag1:'H₂O',tag2:'CH₄'},
-  debye:{a2:2.6,d:3.3,r0:6,m:16,tag1:'H₂O',tag2:'CH₄'},
-  london:{a1:2.6,a2:2.6,I1:12.6,I2:12.6,d:3.8,r0:7,m:16,tag1:'CH₄',tag2:'CH₄'},
-  lj:{epsK:120,sig:3.4,d:3.82,r0:8,m:39.95,tag1:'Ar',tag2:'Ar'},
-  hbond:{...hbPair('ww'),th2:0,r0:8},
+  dipoleInduced:{a2:2.6,d:3.3,r0:10,m:16,tag1:'H₂O',tag2:'CH₄'},
+  debye:{a2:2.6,d:3.3,r0:10,m:16,tag1:'H₂O',tag2:'CH₄'},
+  london:{a1:2.6,a2:2.6,I1:12.6,I2:12.6,d:3.8,r0:10,m:16,tag1:'CH₄',tag2:'CH₄'},
+  lj:{epsK:120,sig:3.4,d:3.82,r0:10,m:39.95,tag1:'Ar',tag2:'Ar'},
+  hbond:{...hbPair('ww'),th2:0,r0:10},
 };
 const rowDefaults=id=>({...DEF,...ROW_DEF[id]});
 

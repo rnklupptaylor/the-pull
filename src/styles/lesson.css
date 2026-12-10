@@ -138,3 +138,7 @@ html.in-lesson,html.in-lesson body{overflow:hidden;height:100%}
 details .lx-reset{margin:8px 0 2px}
 .lx-qtabs button{font-weight:700}
 @media (max-width:640px){.lx-plothead{flex-wrap:nowrap;gap:4px}.lx-plottitle,.lx-plothead .lx-legend{display:none}.lx-plothead .seg button{padding:3px 7px;font-size:12px}.lx-plothead .seg{flex:none}}
+/* clickable legend: show or hide a row */
+.lx-leg{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:1px 9px 1px 6px;font:inherit;color:inherit;cursor:pointer}
+.lx-leg[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
+.lx-leg i{display:inline-block;width:10px;height:10px;border-radius:50%}

@@ -14,13 +14,18 @@ function make(id,over={}){
 function refresh(b,g){b.A=P.coreA(b.id,b.p,g);}
 /* With thermal motion on, the separation r of two partners free to move in 3D also feels the entropic push 2kT/r
  * (there is more room at larger r: the radial part of Brownian motion in 3D). */
-function accel(b,r,g){let F=P.force(b.id,r,b.p,g,b.A);if(g.thermal)F+=2*P.kT(g)/r;return F/(b.p.m*C.AMU);}
+/* Pulling by hand: while the user drags a partner, a spring of stiffness K_PULL (1 N/m = 100 pN per Å) joins it to the
+ * pointer at b.pull (Å). The partner lags behind the pointer by F/K, so a strong pull is hard to overcome. */
+const K_PULL=1;
+function pullForce(b,r){return b.pull==null?0:K_PULL*(b.pull*C.ANG-r);}
+function accel(b,r,g){let F=P.force(b.id,r,b.p,g,b.A)+pullForce(b,r);if(g.thermal)F+=2*P.kT(g)/r;return F/(b.p.m*C.AMU);}
 /* standard normal random number (Box–Muller) */
 function gauss(){let u=0;while(u===0)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random());}
 function wallR(b,g){return g.hard||b.p.hardOnly?b.p.d*C.ANG:0;}
 
 /* Advance one bench by simulated time T (s). Returns number of steps taken. */
 function advance(b,T,g,maxSteps=20000){
+  if(b.pull!=null)b.status='running';
   if(b.status==='rest'||b.status==='apart')return 0;
   if(b.A==null)refresh(b,g);
   b.status='running';
@@ -42,14 +47,14 @@ function advance(b,T,g,maxSteps=20000){
   }
   b.r=r/C.ANG;b.v=v;
   // at rest: kinetic energy and the work a force would do over 0.01 Å both far below kT
-  const kTv=P.kT(g),F=a*m,pushIn=wall&&b.r<=b.p.d+1e-9&&F<0;
-  if(!g.thermal&&0.5*m*v*v<1e-4*kTv&&(Math.abs(F)*1e-10<1e-5*kTv||pushIn))b.status='rest';
-  if(b.r>(g.thermal&&b.p.apartR?b.p.apartR:80)&&v>0)b.status='apart';
+  const kTv=P.kT(g),F=a*m-pullForce(b,r),pushIn=wall&&b.r<=b.p.d+1e-9&&F<0;
+  if(b.pull==null&&!g.thermal&&0.5*m*v*v<1e-4*kTv&&(Math.abs(F)*1e-10<1e-5*kTv||pushIn))b.status='rest';
+  if(b.pull==null&&b.r>(g.thermal&&b.p.apartR?b.p.apartR:80)&&v>0)b.status='apart';
   return steps;
 }
 /* Integrate until the bench rests (or a time limit), for "Skip to the end". */
 function settle(b,g,limit=g.thermal?3e-10:2e-8){let n=0;while(b.status!=='rest'&&b.status!=='apart'&&b.t<limit&&n<4000){advance(b,2e-13,g,50000);n++;}return b;}
-function reset(b){b.r=b.p.r0;b.v=0;b.t=0;b.status='ready';b.touched=false;}
+function reset(b){b.pull=null;b.r=b.p.r0;b.v=0;b.t=0;b.status='ready';b.touched=false;}
 /* simulated seconds per real second that make the fastest motion about `target` Å per second on screen */
 function autoSpeed(b,g,target=8){
   if(b.status==='rest'||b.status==='apart')return Infinity;
@@ -71,5 +76,5 @@ function tumble(b,g,moves=6){
     if(Math.random()<Math.min(1,jac*Math.exp(-(e2-e))))e=e2;else{a[tk]=old[0];a[pk]=old[1];}
   }
 }
-root.TpBench={make,refresh,advance,settle,reset,autoSpeed,tumble};
+root.TpBench={K_PULL,pullForce,make,refresh,advance,settle,reset,autoSpeed,tumble};
 })(typeof globalThis!=='undefined'?globalThis:this);

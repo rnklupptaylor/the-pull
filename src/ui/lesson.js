@@ -32,6 +32,7 @@ function mount(ctx){
   const g={T:298,epsr:1,hard:false,tau:2e-12,thermal:false};
   let benches=[],running=false,finished=false,speedMode='manual',speedIdx=4,curSpeed=1e-12,raf=0,lastTs=0,flick=0,flickT=0,plotMode=L.plot?.log?'log':'lin',plotQty='phi',plotUnit='kT',guess=null;
   const G0={...g};
+  const shown=()=>{const v=benches.filter(b=>!b.hidden);return v.length?v:benches;};
   function build(){
     const specs=isLab?lab.chosen.map(id=>({id})):L.rows;
     benches=specs.map((s,i)=>{const b=B.make(s.id,s.over||{});b.color=isLab?PALETTE[P.ORDER.indexOf(s.id)]:PALETTE[i];
@@ -41,7 +42,7 @@ function mount(ctx){
   build();
   /* ---------- stage ---------- */
   const st=ctx.stage;st.className='panel stage lx';st.textContent='';
-  const bar=el('div','lx-bar'),go=el('button','pv-btn pv-primary','Start'),again=el('button','pv-btn','Restart'),skip=el('button','pv-btn','To the end');
+  const bar=el('div','lx-bar'),go=el('button','pv-btn pv-primary','Start'),again=el('button','pv-btn','Restart'),skip=el('button','pv-btn','To equilibrium');
   const time=el('div','lx-time'),slow=el('button','','◀ Slower'),auto=el('button','','Auto'),fast=el('button','','Faster ▶');time.append(slow,auto,fast);
   const clock=el('div','lx-clock');
   [go,again,skip,slow,auto,fast].forEach(x=>x.type='button');
@@ -53,15 +54,18 @@ function mount(ctx){
   const useg=el('div','seg lx-units');useg.title='Units of the energy axis';
   for(const [u,t] of [['kT','kT'],['J','J']]){const bt=el('button','',t);bt.type='button';bt.dataset.u=u;bt.onclick=()=>{plotUnit=u;syncPlotSeg();drawAll();};useg.append(bt);}
   for(const [m,t] of [['lin','Linear'],['log','Log–log']]){const bt=el('button','',t);bt.type='button';bt.dataset.m=m;bt.onclick=()=>{plotMode=m;syncPlotSeg();drawAll();};pseg.append(bt);}
-  const legend=el('div','lx-legend');plotHead.append(qseg,ptitle,legend,useg,pseg);plotWrap.append(plotHead,plotCv);
+  const legend=el('div','lx-legend');
+  legend.addEventListener('click',e=>{const bt=e.target.closest('.lx-leg');if(!bt)return;const b=benches[+bt.dataset.i];
+    if(!b.hidden&&shown().length<=1)return; // keep at least one row
+    b.hidden=!b.hidden;sizeRows();syncPlotSeg();drawAll();});plotHead.append(qseg,ptitle,legend,useg,pseg);plotWrap.append(plotHead,plotCv);
   st.append(bar,benchCv,plotWrap);
   function syncPlotSeg(){pseg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===plotMode)));
     qseg.querySelectorAll('button').forEach(b=>{const on=b.dataset.q===plotQty;b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-selected',String(on));});
     useg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.u===plotUnit)));
     const F=plotQty==='force';useg.hidden=F;
     const uT=plotUnit==='J'?' (J)':' / kT';ptitle.innerHTML=plotMode==='log'?(F?'Attractive force |F| against r, logarithmic axes':'Attraction |φ|'+uT+' against r, logarithmic axes'):(F?'Force F(r) on the right partner':'Interaction potential φ(r)'+uT);
-    legend.innerHTML=benches.map(b=>`<span><i style="background:${b.color}"></i>${P.ROWS[b.id].short}</span>`).join('')+(L.plot?.extras?'<span class="lx-dash">– – Keesom formula</span><span class="lx-dot">··· aligned</span>':'');}
-  function sizeRows(){const n=Math.max(1,benches.length);st.style.setProperty('--bench-min',n*(n>6?34:n>4?46:62)+'px');st.style.setProperty('--bench-min-n',n*(n>4?36:52)+'px');st.style.setProperty('--bench-fr',(n<=2?n*0.55:Math.min(n*0.45,1.9))+'fr');}
+    legend.innerHTML=benches.map((b,i)=>benches.length>1?`<button type="button" class="lx-leg" data-i="${i}" aria-pressed="${!b.hidden}" title="Show or hide this row"><i style="background:${b.color}"></i>${P.ROWS[b.id].short}</button>`:`<span><i style="background:${b.color}"></i>${P.ROWS[b.id].short}</span>`).join('')+(L.plot?.extras?'<span class="lx-dash">– – Keesom formula</span><span class="lx-dot">··· aligned</span>':'');}
+  function sizeRows(){const n=Math.max(1,shown().length);st.style.setProperty('--bench-min',n*(n>6?34:n>4?46:62)+'px');st.style.setProperty('--bench-min-n',n*(n>4?36:52)+'px');st.style.setProperty('--bench-fr',(n<=2?n*0.55:Math.min(n*0.45,1.9))+'fr');}
   sizeRows();
   /* ---------- controls ---------- */
   const ctl=ctx.controls;ctl.textContent='';
@@ -174,16 +178,16 @@ function mount(ctx){
       ctx.reveal=()=>{if(guess!=null){box.dataset.revealed='1';showGuess();}};
     }
     if(isLab){gd.append(el('h3','','What you can do'));
-      const ul=el('ul');for(const t of ['Choose rows at the top of the controls; start with three, add more later.','Click a row number to change that row: charges, dipoles, angles, contact distance, start distance.','Drag the right partner along its row to try another start; Restart puts it back at its start distance.','Switch the plot to log–log to compare how fast the interactions fade.'])ul.append(el('li','',t));gd.append(ul);}
+      const ul=el('ul');for(const t of ['Choose rows at the top of the controls; start with three, add more later.','Click a row number to change that row: charges, dipoles, angles, contact distance, start distance.','Before Start, drag the right partner to choose another start. Once running, drag it to feel how hard it is to pull away; let go and it falls back.','Switch the plot to log–log to compare how fast the interactions fade.'])ul.append(el('li','',t));gd.append(ul);}
     else{gd.append(el('h3','','What you see'),el('p','',L.see));
       const ol=el('ol');for(const t of L.tasks)ol.append(el('li','',t));gd.append(el('h3','','Try this'),ol);}
-    const lg=el('div','lx-key');lg.innerHTML='<b>Key</b> Left partner fixed, right partner free (drag it to try another start; Restart puts it back). Arrows point from − to +. Pale yellow arrows: induced dipoles. F &lt; 0: attraction. Energies in kT, the thermal energy (2.5 kJ/mol at 298 K).';
+    const lg=el('div','lx-key');lg.innerHTML='<b>Key</b> Left partner fixed, right partner free. Before Start, drag it to choose another start. Once running, drag it to pull against the interaction (the dotted line is your spring: 100 pN per Å of stretch) and let go to release it. Restart puts it back at 10 Å. Click a name above the plot to hide or show that row. Arrows point from − to +. Pale yellow arrows: induced dipoles. F &lt; 0: attraction. Energies in kT, the thermal energy (2.5 kJ/mol at 298 K).';
     gd.append(lg);
   }
   /* ---------- readouts ---------- */
   function readouts(){
     const kT=P.kT(g),sl=!!L.slopes;let h=`<table><thead><tr><th></th><th>r (Å)</th><th>φ (kT)</th><th>${sl?'slope':'F'}</th><th title="distance where |φ| = kT">|φ| = kT at</th></tr></thead><tbody>`;
-    for(const b of benches){const r=b.r*1e-10,phi=P.total(b.id,r,b.p,g,b.A)/kT,F=P.force(b.id,r,b.p,g,b.A),rk=P.rKT(b.id,b.p,g);
+    for(const b of shown()){const r=b.r*1e-10,phi=P.total(b.id,r,b.p,g,b.A)/kT,F=P.force(b.id,r,b.p,g,b.A),rk=P.rKT(b.id,b.p,g);
       const third=sl?P.slope(b.id,b.r,b.p,g).toFixed(2):(g.hard&&b.r<=b.p.d+1e-6&&F<0)?'contact':fmtF(F);
       h+=`<tr><td><i style="background:${b.color}"></i>${P.ROWS[b.id].short}</td><td>${b.r.toFixed(2)}</td><td>${fmtE(phi)}</td><td>${third}</td><td>${rk==null?'never':rk>=1999?'> 2000 Å':rk.toFixed(rk>=100?0:1)+' Å'}</td></tr>`;}
     h+='</tbody></table>';
@@ -200,13 +204,13 @@ function mount(ctx){
     const dpr=window.devicePixelRatio||1,W=benchCv.clientWidth,H=benchCv.clientHeight;if(!W||!H)return;
     if(benchCv.width!==Math.round(W*dpr)||benchCv.height!==Math.round(H*dpr)){benchCv.width=Math.round(W*dpr);benchCv.height=Math.round(H*dpr);}
     const c=benchCv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
-    const n=benches.length,lane=H/n,rMax=viewMax(),left=W<640?56:84,right=Math.min(60,W*0.06),s=(W-left-right)/rMax;
+    const vis=shown(),n=vis.length,lane=H/n,rMax=viewMax(),left=W<640?56:84,right=Math.min(60,W*0.06),s=(W-left-right)/rMax;
     geo={lane,left,s};
     const ink=css('--ink'),ink2=css('--ink-2'),line=css('--line'),muted=css('--muted'),dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
-    benches.forEach((b,i)=>{
+    vis.forEach((b,i)=>{
       const y0=i*lane,top=W<640?36:24,yr0=y0+lane-(lane>70?16:8),yc=(y0+top+yr0)/2+2,R=P.ROWS[b.id];
       if(i>0){c.strokeStyle=line;c.setLineDash([4,4]);c.beginPath();c.moveTo(0,y0);c.lineTo(W,y0);c.stroke();c.setLineDash([]);}
-      if(isLab&&i===lab.sel){c.fillStyle=b.color+'12';c.fillRect(0,y0,W,lane);}
+      if(isLab&&benches.indexOf(b)===lab.sel){c.fillStyle=b.color+'12';c.fillRect(0,y0,W,lane);}
       // header
       c.font='700 13px "Atkinson Hyperlegible",system-ui';c.textBaseline='top';c.textAlign='left';
       c.fillStyle=b.color;c.fillRect(10,y0+8,4,14);c.fillStyle=ink;
@@ -224,6 +228,9 @@ function mount(ctx){
       const maxR=Math.max(6,Math.min((yr0-y0-top)/2-(lane>92?8:2),44)),f=b.id==='coulomb'?0.36:b.id==='ionDipole'||b.id==='ionDipoleRot'?0.43:b.id==='hbond'?0.3:0.5;
       let ra=b.p.d*f*s,rb=b.p.d*(1-f)*s;const k=Math.min(1,maxR/Math.max(ra,rb));ra*=k;rb*=k;
       const xa=left,xb=left+b.r*s;
+      if(b.pull!=null){const xp=left+b.pull*s,Fp=B.pullForce(b,b.r*1e-10);c.save();c.strokeStyle=css('--ink-2');c.lineWidth=2;c.setLineDash([3,3]);
+        c.beginPath();c.moveTo(xb,yc);c.lineTo(xp,yc);c.stroke();c.setLineDash([]);c.beginPath();c.arc(xp,yc,5,0,2*Math.PI);c.fillStyle=css('--ink-2');c.fill();
+        c.font='600 12px "JetBrains Mono",monospace';c.textAlign='center';c.textBaseline='bottom';c.fillText('your pull '+fmtF(Fp).replace('−',''),(xb+xp)/2,yc-rb-4>y0+top?yc-rb-4:yc-8);c.restore();}
       drawPair(c,b,xa,yc,ra,xb,rb,dark);
       if(b.p.tag1||b.p.tag2){c.font='600 12px "Atkinson Hyperlegible",system-ui';c.fillStyle=ink2;c.textAlign='center';c.textBaseline='top';
         c.textBaseline='bottom';if(lane>92){c.fillText(b.p.tag1,xa,yc-ra-3);c.fillText(b.p.tag2,xb,yc-rb-3);}}
@@ -244,9 +251,9 @@ function mount(ctx){
     if(k1==='polar'&&b.id==='london')o1.flicker=flick;
     D.species(c,k1,xa,y,ra,o1);D.species(c,k2,xb,y,rb,o2);
   }
-  function viewMax(){const m=Math.max(...benches.map(b=>Math.max(b.p.r0,b.r)));return m<=8?8:m<=10?10:m<=12?12:m<=16?16:m<=20?20:m<=30?30:Math.ceil(m/10)*10;}
+  function viewMax(){const m=Math.max(...shown().map(b=>Math.max(b.p.r0,b.r)));return m<=8?8:m<=10?10:m<=12?12:m<=16?16:m<=20?20:m<=30?30:Math.ceil(m/10)*10;}
   function drawPlot(){let xmap=null;if(geo){const a=benchCv.getBoundingClientRect(),p=plotCv.getBoundingClientRect();xmap={x0:a.left+geo.left-p.left,s:geo.s*a.width/Math.max(1,benchCv.clientWidth)};}
-    root.TpPlot.draw(plotCv,{rows:benches,g,mode:plotMode,quantity:plotQty,unit:plotUnit,rMax:viewMax(),extras:!!L.plot?.extras,xmap});}
+    root.TpPlot.draw(plotCv,{rows:shown(),g,mode:plotMode,quantity:plotQty,unit:plotUnit,rMax:viewMax(),extras:!!L.plot?.extras,xmap});}
   function drawAll(){drawBenches();drawPlot();readouts();clockText();}
   function clockText(){const t=Math.max(...benches.map(b=>b.t));
     clock.textContent=`⏱ 1 s = ${fmtT(curSpeed)}${speedMode==='auto'?' · auto':''}   simulated ${fmtT(t||0)}`;
@@ -258,24 +265,24 @@ function mount(ctx){
     if(ts-flickT>140){flick=Math.random()*2*Math.PI;flickT=ts;}
     for(const b of benches)B.tumble(b,g);
     if(running){
-      curSpeed=speedMode==='auto'?Math.min(1e-10,Math.max(1e-14,Math.min(...benches.map(b=>B.autoSpeed(b,g))))):SPEEDS[speedIdx];
+      curSpeed=speedMode==='auto'?Math.min(1e-10,Math.max(1e-14,Math.min(...shown().map(b=>B.autoSpeed(b,g))))):SPEEDS[speedIdx];
       if(!Number.isFinite(curSpeed))curSpeed=1e-12;
       for(const b of benches){B.advance(b,curSpeed*dtReal,g);
         // at contact and moving less than 0.02 Å per real second: the rest of the settling is invisible, so finish it now
-        if(!g.thermal&&b.status==='running'&&b.r<b.p.d+0.05&&Math.abs(b.v)*curSpeed<2e-12)B.settle(b,g);}
-      if(benches.every(b=>b.status==='rest'||b.status==='apart')){running=false;finished=true;syncButtons();ctx.reveal?.();}
+        if(!g.thermal&&b.pull==null&&b.status==='running'&&b.r<b.p.d+0.05&&Math.abs(b.v)*curSpeed<2e-12)B.settle(b,g);}
+      if(!finished&&shown().every(b=>b.status==='rest'||b.status==='apart')){finished=true;ctx.reveal?.();} // keeps running: the user can still pull
     }
     drawAll();
   }
-  function syncButtons(){go.textContent=running?'Pause':finished?'Finished':benches.some(b=>b.t>0)?'Resume':'Start';go.disabled=finished&&!running;st.dataset.running=running?'1':'';}
-  function start(){if(finished)return;running=true;syncButtons();}
+  function syncButtons(){go.textContent=running?'Pause':benches.some(b=>b.t>0)?'Resume':'Start';go.disabled=false;st.dataset.running=running?'1':'';}
+  function start(){running=true;syncButtons();}
   function stop(){running=false;syncButtons();}
   function resetRun(){benches.forEach(b=>{B.reset(b);B.refresh(b,g);});finished=false;running=false;syncButtons();drawAll();}
   function changed(){benches.forEach(b=>{B.refresh(b,g);if(b.status==='rest'||b.status==='apart')b.status='ready';});
     if(finished){finished=false;syncButtons();}setters.forEach(f=>f());}
   go.onclick=()=>running?stop():start();
   again.onclick=()=>{resetRun();start();};
-  skip.onclick=()=>{benches.forEach(b=>B.settle(b,g));running=false;finished=true;syncButtons();ctx.reveal?.();drawAll();};
+  skip.onclick=()=>{drag=null;benches.forEach(b=>{b.pull=null;B.settle(b,g);});finished=true;running=true;syncButtons();ctx.reveal?.();drawAll();};
   slow.onclick=()=>{if(speedMode==='auto')speedIdx=nearest(curSpeed);speedMode='manual';speedIdx=Math.max(0,speedIdx-1);curSpeed=SPEEDS[speedIdx];clockText();};
   fast.onclick=()=>{if(speedMode==='auto')speedIdx=nearest(curSpeed);speedMode='manual';speedIdx=Math.min(SPEEDS.length-1,speedIdx+1);curSpeed=SPEEDS[speedIdx];clockText();};
   auto.onclick=()=>{speedMode='auto';clockText();};
@@ -288,13 +295,19 @@ function mount(ctx){
   const nearest=v=>SPEEDS.reduce((bi,s,i)=>Math.abs(Math.log(s/v))<Math.abs(Math.log(SPEEDS[bi]/v))?i:bi,0);
   /* dragging the right partner (or clicking a row in the Lab to select it) */
   let drag=null;
-  benchCv.addEventListener('pointerdown',e=>{if(!geo)return;const r=benchCv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,i=Math.floor(y/geo.lane),b=benches[i];if(!b)return;
+  benchCv.addEventListener('pointerdown',e=>{if(!geo)return;const r=benchCv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,b=shown()[Math.floor(y/geo.lane)],i=benches.indexOf(b);if(!b)return;
     if(isLab&&i!==lab.sel){lab.sel=i;buildControls();}
-    if(Math.abs(x-b._x)<b._R+10){drag={b,i};running=false;syncButtons();benchCv.setPointerCapture(e.pointerId);}});
+    if(Math.abs(x-b._x)<b._R+10){
+      // before the first run: place the partner for the next start; once a run has begun: pull it by hand with a spring
+      const started=benches.some(q=>q.t>0);drag={b,i,started,vmax:viewMax()};
+      if(started){b.pull=b.r;running=true;finished=false;syncButtons();}else{running=false;syncButtons();}
+      benchCv.setPointerCapture(e.pointerId);}});
   benchCv.addEventListener('pointermove',e=>{if(!drag)return;const r=benchCv.getBoundingClientRect(),x=e.clientX-r.left,b=drag.b;
+    if(drag.started){b.pull=Math.max(0.5,Math.min(drag.vmax,(x-geo.left)/geo.s));return;}
     const rA=Math.max(b.p.d,Math.min(viewMax(),(x-geo.left)/geo.s));b.r=+rA.toFixed(2);b.v=0;b.t=0;b.status='ready';finished=false;syncButtons();setters.forEach(f=>f());});
-  benchCv.addEventListener('pointerup',()=>{drag=null;});
-  benchCv.addEventListener('pointercancel',()=>{drag=null;});
+  const endDrag=()=>{if(drag){drag.b.pull=null;finished=false;}drag=null;};
+  benchCv.addEventListener('pointerup',endDrag);
+  benchCv.addEventListener('pointercancel',endDrag);
   buildControls();buildGuide();syncPlotSeg();syncButtons();defaultSpeed();
   raf=requestAnimationFrame(frame);
   ctx.unmount=()=>{cancelAnimationFrame(raf);};
