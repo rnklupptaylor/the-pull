@@ -85,13 +85,13 @@ function mount(ctx){
   /* a charge change also changes which ion it is: name, size and (for the moving ion) mass. The contact distance changes
    * by the difference of the ionic radii (Shannon, rounded so Na⁺ + Cl⁻ = 2.8 Å; Mg²⁺–O²⁻ 2.1 Å as in MgO) */
   function nameIon(b,k,old){const ion=IONS[b.p[k]];if(!ion)return;if(k==='Q1')b.p.tag1=ion[0];else{b.p.tag2=ion[0];b.p.m=ion[1];}
-    const ro=IONS[old];if(ro)b.p.d=+(b.p.d-ro[2]+ion[2]).toFixed(2);}
+    const ro=IONS[old];if(ro){b.p.d=+(b.p.d-ro[2]+ion[2]).toFixed(2);if(b.p.dS!=null)b.p.dS=+(b.p.dS-ro[2]+ion[2]).toFixed(2);}}
   function control(c){
     if(c.molecule)return moleculeControl(c);
     if(c.hbPair)return pairControl(c);
     if(c.showRow!=null){const row=el('div','pv-control'),head=el('div','pv-control-head');head.append(el('span','pv-control-name',c.label));row.append(head);
       const seg=el('div','seg');for(const [v,t] of [[false,'Off'],[true,'On']]){const bt=el('button','',t);bt.type='button';bt.onclick=()=>{const b=benches[c.showRow];if(!b)return;b.hidden=!v;
-          if(v&&!b.t&&benches.some(q=>q.t>0)){B.reset(b);B.refresh(b,g);}sizeRows();syncPlotSeg();setters.forEach(f=>f());drawAll();};seg.append(bt);}
+          if(v&&!b.t&&benches.some(q=>q.t>0)){B.reset(b);B.refresh(b,g);}if(!benches.some(q=>q.t>0))defaultSpeed();sizeRows();syncPlotSeg();setters.forEach(f=>f());drawAll();};seg.append(bt);}
       const sync=()=>seg.querySelectorAll('button').forEach((bt,i)=>bt.setAttribute('aria-pressed',String((i===1)===!benches[c.showRow]?.hidden)));
       row.append(seg);if(c.hint)row.append(el('span','pv-hint',c.hint));sync();setters.push(sync);return row;}
     if(c.seg){const row=el('div','pv-control'),head=el('div','pv-control-head');head.append(el('span','pv-control-name',c.label));row.append(head);
@@ -241,11 +241,15 @@ function mount(ctx){
       // partners
       const maxR=Math.max(6,Math.min((yr0-y0-top)/2-(lane>92?8:2),44)),f=b.id==='coulomb'?0.36:b.id==='ionDipole'||b.id==='ionDipoleRot'?0.43:b.id==='hbond'?0.3:0.5;
       let ra=b.p.d*f*s,rb=b.p.d*(1-f)*s;
+      if(R.anchor==='ionShell1'){const a1=ionR(b.p.Q1);ra=a1*s;rb=(b.p.dS-a1)*s;}
       if(R.anchor==='ion1'){const a1=Math.min(ionR(b.p.Q1),b.p.d*0.6);ra=a1*s;rb=(R.mover==='ion2'?Math.min(ionR(b.p.Q2),b.p.d-a1):b.p.d-a1)*s;}const k=Math.min(1,maxR/Math.max(ra,rb));ra*=k;rb*=k;
       const xa=left,xb=left+b.r*s;
       if(b.pull!=null){const xp=left+b.pull*s,Fp=B.pullForce(b,b.r*1e-10);c.save();c.strokeStyle=css('--ink-2');c.lineWidth=2;c.setLineDash([3,3]);
         c.beginPath();c.moveTo(xb,yc);c.lineTo(xp,yc);c.stroke();c.setLineDash([]);c.beginPath();c.arc(xp,yc,5,0,2*Math.PI);c.fillStyle=css('--ink-2');c.fill();
         c.font='600 12px "JetBrains Mono",monospace';c.textAlign='center';c.textBaseline='bottom';c.fillText('your pull '+fmtF(Fp).replace('−',''),(xb+xp)/2,yc-rb-4>y0+top?yc-rb-4:yc-8);c.restore();}
+      if(R.anchor==='ionShell1'){ // first hydration shell: one shell water drawn between the ion and the outer water
+        const xs=xa+b.p.dS*s;D.species(c,'dipole',xs,yc,rb,{dark,ang:b.p.Q1>0?0:Math.PI});
+        if(lane>92){c.font='600 12px "Atkinson Hyperlegible",system-ui';c.fillStyle=ink2;c.textAlign='center';c.textBaseline='bottom';c.fillText('1st shell',xs,yc-rb-3);}}
       drawPair(c,b,xa,yc,ra,xb,rb,dark);
       if(b.p.tag1||b.p.tag2){c.font='600 12px "Atkinson Hyperlegible",system-ui';c.fillStyle=ink2;c.textAlign='center';c.textBaseline='top';
         c.textBaseline='bottom';if(lane>92){c.fillText(b.p.tag1,xa,yc-ra-3);c.fillText(b.p.tag2,xb,yc-rb-3);}}
@@ -256,7 +260,7 @@ function mount(ctx){
     const p=b.p,R=P.ROWS[b.id],kT=P.kT(g),str=Math.min(1,0.3+0.7*Math.tanh(Math.abs(R.phi(b.r*1e-10,p,g))/kT*2));
     const proj=(t,ph)=>({ang:Math.atan2(Math.sin(t)*Math.cos(ph),Math.cos(t)),len:Math.hypot(Math.cos(t),Math.sin(t)*Math.cos(ph))});
     const a=b.ang;const o1={dark},o2={dark};let k1,k2;
-    switch(R.anchor){case 'ion1':k1='ion';o1.q=p.Q1;break;case 'dipole1':k1='dipole';
+    switch(R.anchor){case 'ion1':case 'ionShell1':k1='ion';o1.q=p.Q1;break;case 'dipole1':k1='dipole';
         if(R.rot){const q=proj(a.t1,a.p1);o1.ang=q.ang;o1.len=q.len;}else o1.ang=p.th1;break;
       case 'polar1':k1='polar';o1.flicker=flick;break;case 'atom1':k1='atom';break;case 'donor1':k1='donor';o1.atom=p.don;break;}
     switch(R.mover){case 'ion2':k2='ion';o2.q=p.Q2;break;case 'dipole2':k2='dipole';
@@ -308,7 +312,7 @@ function mount(ctx){
   /* Fixed default speed (Auto is off unless chosen): simulate each row once until the partner first gets within 0.2 Å
    * of contact (or comes to rest / flies apart) and pick the step that makes the typical (geometric-mean) approach last about 5 real seconds. */
   function defaultSpeed(){
-    const ts=benches.map(b0=>{const b={...b0,p:{...b0.p},ang:{...b0.ang}};B.reset(b);B.refresh(b,g);let n=0;
+    const ts=shown().map(b0=>{const b={...b0,p:{...b0.p},ang:{...b0.ang}};B.reset(b);B.refresh(b,g);let n=0;
       while(b.status!=='rest'&&b.status!=='apart'&&b.r>b.p.d+0.2&&b.t<2e-8&&n<4000){B.advance(b,2e-13,g,50000);n++;}return b.t;}).filter(t=>t>0).sort((a,b)=>a-b);
     const t=ts.length?Math.exp(ts.reduce((x,y)=>x+Math.log(y),0)/ts.length):8e-12;speedIdx=nearest(t/5);curSpeed=SPEEDS[speedIdx];speedMode='manual';}
   const nearest=v=>SPEEDS.reduce((bi,s,i)=>Math.abs(Math.log(s/v))<Math.abs(Math.log(SPEEDS[bi]/v))?i:bi,0);

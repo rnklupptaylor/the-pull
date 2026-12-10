@@ -14,7 +14,8 @@ const SECTIONS=[
  {id:'iondipole',title:'Ion – dipole',lesson:'hydration',html:`
   ${eq('fixed:  φ(r, θ) = −Q u cos θ / (4πε₀ εr r²)')}
   ${eq('freely rotating, far away:  φ(r) = −Q² u² / (6 (4πε₀ εr)² kT r⁴)')}
-  <p>Na⁺ with a water molecule (u = 1.85 D) at 2.35 Å: −39 kT. A rotating dipole is attracted only because its favourable orientations are more likely (Boltzmann weighting), so the average depends on T and fades as r⁻⁴. That formula is the first term of the exact average, valid only while |φ| ≪ kT. The app uses the exact orientational average, φ = −kT ln(sinh x / x) with x = Qu / (4πε₀εr kT r²). Far away this is the r⁻⁴ formula; close in it approaches the fixed, aligned value.</p>`},
+  <p>Na⁺ with a water molecule (u = 1.85 D) at 2.35 Å: −39 kT. A rotating dipole is attracted only because its favourable orientations are more likely (Boltzmann weighting), so the average depends on T and fades as r⁻⁴. That formula is the first term of the exact average, valid only while |φ| ≪ kT. The app uses the exact orientational average, φ = −kT ln(sinh x / x) with x = Qu / (4πε₀εr kT r²). Far away this is the r⁻⁴ formula; close in it approaches the fixed, aligned value.</p>
+  <p>Beyond the first hydration shell: the water molecules bound to the ion orient themselves and screen its field, so a dipole further out feels the ion–dipole energy divided by εr = 78 (lesson 02, optional row). A water molecule just outside the shell of Na⁺ (about 5.2 Å from the ion) is bound by only about 0.1 kT, against 39 kT in the first shell. Small, highly charged ions (Li⁺, Mg²⁺, Al³⁺) hold the strongest hydration shells.</p>`},
  {id:'dipoles',title:'Dipole – dipole and Keesom',lesson:'dipoles',html:`
   ${eq('fixed:  φ(r, θ₁, θ₂, Φ) = −u₁u₂ (2 cos θ₁ cos θ₂ − sin θ₁ sin θ₂ cos Φ) / (4πε₀ εr r³)')}
   ${eq('Keesom (rotating, far away):  φ(r) = −u₁² u₂² / (3 (4πε₀ εr)² kT r⁶)')}

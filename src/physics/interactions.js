@@ -51,6 +51,10 @@ const ROWS={
     phi(r,p,g){return -kT(g)*lnSinhc(this.x(r,p,g));},
     formula(r,p,g){return -kT(g)*this.x(r,p,g)**2/6;},
     aligned(r,p,g){return -kT(g)*this.x(r,p,g);}},
+  /* lesson 02 option: a water molecule beyond the ion's first hydration shell. The shell is drawn bound to the ion; the outer
+   * dipole feels the ion – dipole energy screened by the water around it (its own εr = epsS = 78, whatever the global εr). */
+  ionDipoleShell:{name:'Hydrated ion – dipole',short:'Hydrated ion–dipole',sub:'beyond the first shell',n:2,extra:true,anchor:'ionShell1',mover:'dipole2',
+    phi:(r,p,g)=>-C.KE*p.Q1*C.E*uSI(p.u2)*Math.cos(p.th2)/(p.epsS*r*r)},
   dipoleDipole:{name:'Dipole – dipole, fixed',short:'Dipole–dipole',sub:'',n:3,anchor:'dipole1',mover:'dipole2',
     phi:(r,p,g)=>-C.KE*uSI(p.u1)*uSI(p.u2)*(2*Math.cos(p.th1)*Math.cos(p.th2)-Math.sin(p.th1)*Math.sin(p.th2)*Math.cos(p.Phi))/(g.epsr*r**3)},
   keesom:{name:'Dipole – dipole, rotating',short:'Keesom',sub:'Keesom',n:6,anchor:'dipole1',mover:'dipole2',rot:'keesom',
@@ -111,6 +115,7 @@ const ROW_DEF={
   coulomb:{Q1:1,Q2:-1,d:2.8,r0:10,m:35.45,tag1:'Na⁺',tag2:'Cl⁻'},
   ionDipole:{Q1:1,d:2.35,r0:10,tag1:'Na⁺',tag2:'H₂O'},
   ionDipoleRot:{Q1:1,d:2.35,r0:10,tag1:'Na⁺',tag2:'H₂O'},
+  ionDipoleShell:{Q1:1,d:5.15,dS:2.35,epsS:78,r0:10,tag1:'Na⁺',tag2:'H₂O'},
   dipoleDipole:{d:2.8,r0:10,tag1:'H₂O',tag2:'H₂O'},
   keesom:{d:2.8,r0:10,tag1:'H₂O',tag2:'H₂O'},
   ionInduced:{Q1:1,a2:2.6,d:3.0,r0:10,m:16,tag1:'Na⁺',tag2:'CH₄'},

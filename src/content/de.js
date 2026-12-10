@@ -25,7 +25,11 @@ const DE={
   'Ion–induced':'Ion–induziert','Dipole, fixed – induced dipole':'Dipol, fest – induzierter Dipol','Dipole–induced':'Dipol–induziert',
   'Dipole, rotating – induced dipole':'Dipol, rotierend – induzierter Dipol','Induced – induced dipole':'Induzierter – induzierter Dipol',
   'Hydrogen bond':'Wasserstoffbrücke','H-bond':'H-Brücke','δ+ H – lone pair':'δ+ H – freies Elektronenpaar','2nd':'2.',
-  'Ion – dipole':'Ion – Dipol','Keesom and London':'Keesom und London',
+  'Ion – dipole':'Ion – Dipol','Hydrated ion – dipole':'Hydratisiertes Ion – Dipol','Hydrated ion–dipole':'Hydrat. Ion–Dipol','beyond the first shell':'hinter der ersten Hülle','1st shell':'1. Hülle',
+  'Water beyond the first hydration shell':'Wasser hinter der ersten Hydrathülle',
+  'Adds a row where the ion already carries its first shell of water. A water molecule further out feels the ion screened by the surrounding water (εr = 78).':
+    'Fügt eine Zeile hinzu, in der das Ion bereits seine erste Wasserhülle trägt. Ein Wassermolekül weiter außen spürt das Ion abgeschirmt durch das umgebende Wasser (εr = 78).',
+  'Orientation θ of the water beyond the shell':'Orientierung θ des Wassers hinter der Hülle','Keesom and London':'Keesom und London',
   'O–H ··· O (water → water)':'O–H ··· O (Wasser → Wasser)','O–H ··· N (water → ammonia)':'O–H ··· N (Wasser → Ammoniak)',
   'N–H ··· N (ammonia → ammonia)':'N–H ··· N (Ammoniak → Ammoniak)',
   // molecules
@@ -130,7 +134,8 @@ const DE_LESSONS={
    tasks:['Prüfen Sie die Zahl: Bei r = 2,35 Å und θ = 0 beträgt die Energie etwa −39 kT.',
      'Vergleichen Sie die beiden Zeilen in großem Abstand (r > 10 Å) und aus der Nähe. Wo verhält sich der rotierende Dipol wie ein fester? Vergleichen Sie |φ| mit kT.',
      'Finden Sie den Winkel θ, bei dem auf den festen Dipol gar keine Kraft wirkt.',
-     'Stellen Sie εr = 78 ein. Diese Abschirmung stimmt nur, wenn Wasser den Raum zwischen den Partnern füllt. Stimmt sie für das erste Wassermolekül, das das Ion berührt?']},
+     'Stellen Sie εr = 78 ein. Diese Abschirmung stimmt nur, wenn Wasser den Raum zwischen den Partnern füllt. Stimmt sie für das erste Wassermolekül, das das Ion berührt?',
+     'Schalten Sie das Wasser hinter der ersten Hydrathülle ein. Wie stark ist es bei Kontakt gebunden, verglichen mit einem Wassermolekül in der ersten Hülle? Welche Ionen würden mehr Wasser stärker binden?']},
   dipoles:{question:'Ziehen sich polare Moleküle noch an, wenn sie frei rotieren?',
    slogan:'Richten Sie sie aus. Lassen Sie sie dann rotieren.',
    predict:{q:'Erhöhen Sie die Temperatur von 250 K auf 350 K. Welches Paar verliert an Anziehung?',
