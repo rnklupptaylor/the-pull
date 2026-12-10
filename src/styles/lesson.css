@@ -144,3 +144,6 @@ details .lx-reset{margin:8px 0 2px}
 .lx-leg i{display:inline-block;width:10px;height:10px;border-radius:50%}
 /* language switch: on phones only the other language is offered in the top bar */
 @media (max-width:640px){#topLang .lang-seg button[aria-pressed="true"]{display:none}#topLang .lang-seg{padding:2px}}
+/* readout numbers: fixed column widths so the table does not jump while the numbers change */
+.lx-readouts table{table-layout:auto}.lx-readouts td{font-variant-numeric:tabular-nums}
+.lx-readouts td:nth-child(2){width:6ch}.lx-readouts td:nth-child(3){width:7ch}.lx-readouts td:nth-child(4){width:9ch}.lx-readouts td:nth-child(5){width:9ch}

@@ -8,6 +8,8 @@ const SPEEDS=[1e-14,3e-14,1e-13,3e-13,1e-12,3e-12,1e-11,3e-11,1e-10];
 const el=(t,cl,x)=>{const e=document.createElement(t);if(cl)e.className=cl;if(x!=null)e.textContent=x;return e;};
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const sig=x=>x>=100?Math.round(x).toString():x>=10?(+x.toFixed(1)).toString():(+x.toFixed(2)).toString();
+/* fixed-width time for the clock box (always 3 digits and a unit, padded), so the box never changes width */
+const fixT=s=>{const [v,u]=s<1e-12?[s*1e15,'fs']:s<1e-9?[s*1e12,'ps']:[s*1e9,'ns'];const t=v>=99.95?v.toFixed(0):v>=9.995?v.toFixed(1):v.toFixed(2);return t.padStart(4,' ')+' '+u;};
 const fmtT=s=>s<1e-12?sig(s*1e15)+' fs':s<1e-9?sig(s*1e12)+' ps':sig(s*1e9)+' ns';
 const fmtE=v=>{const a=Math.abs(v);if(a<1e-6)return '0';return (v<0?'−':'')+(a>=100?a.toFixed(0):a>=10?a.toFixed(1):a>=0.01?a.toFixed(2):a===0?'0':a.toExponential(1).replace('e-','×10⁻').replace(/⁻(\d+)/,(m,d)=>'⁻'+d.replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c])));};
 const fmtF=f=>{const a=Math.abs(f)*1e12;if(a<0.005)return '0 pN';const s=a>=100?a.toFixed(0):a>=1?a.toFixed(1):a>=0.01?a.toFixed(2):a.toExponential(1);return (f<0?'−':'')+s+' pN';};
@@ -269,7 +271,7 @@ function mount(ctx){
     root.TpPlot.draw(plotCv,{rows:shown(),g,mode:plotMode,quantity:plotQty,unit:plotUnit,rMax:viewMax(),extras:!!L.plot?.extras,xmap});}
   function drawAll(){drawBenches();drawPlot();readouts();clockText();}
   function clockText(){const t=Math.max(...benches.map(b=>b.t));
-    clock.textContent=`⏱ 1 s = ${fmtT(curSpeed)}${speedMode==='auto'?' · auto':''}   simulated ${fmtT(t||0)}`;
+    clock.textContent=`⏱ 1 s = ${fixT(curSpeed)}${speedMode==='auto'?' · auto':'       '}   simulated ${fixT(t||0)}`;
     auto.setAttribute('aria-pressed',String(speedMode==='auto'));}
   /* ---------- run loop ---------- */
   /* amplitude (Å) of the oscillation about the contact distance d: energy above the well bottom over the curvature there */
