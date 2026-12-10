@@ -136,5 +136,9 @@ const MOLECULES={
   argon:{name:'Argon Ar',u:0,a:1.63,I:15.8,d:3.8,m:39.95},
 };
 const ALL=[...LESSONS,...DESTINATIONS];
+/* every lesson except 05 (which has its own soft/hard choice) can switch the r⁻¹² repulsion off: the partners then stop
+ * at contact against a plain wall and φ is the attraction alone (e.g. exactly −200 kT for Na⁺Cl⁻ at 2.8 Å) */
+const REP={k:'g.hard',label:'Repulsion r⁻¹²',seg:[[false,'On'],[true,'Off']],hint:'Off: the partners simply stop at contact, and φ is the attraction alone.'};
+for(const L of LESSONS)if(L.id!=='repulsion'&&L.controls)L.controls.push(REP);
 root.TpLessons={LESSONS,DESTINATIONS,MOLECULES,byId:id=>ALL.find(l=>l.id===id)};
 })(typeof globalThis!=='undefined'?globalThis:this);
