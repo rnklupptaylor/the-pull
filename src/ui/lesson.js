@@ -75,9 +75,12 @@ function mount(ctx){
   function getV(c){const [k]=c.k.split('+');if(k.startsWith('g.'))return g[k.slice(2)];const b=targets(c)[0];return b?b.p[k]:0;}
   function setV(c,v){
     if(c.k.startsWith('g.'))g[c.k.slice(2)]=v;
-    else for(const k of c.k.split('+'))for(const b of targets(c))b.p[k]=v;
+    else for(const k of c.k.split('+'))for(const b of targets(c)){b.p[k]=v;if(k==='Q1'||k==='Q2')nameIon(b,k);}
     changed();
   }
+  /* a charge change also changes which ion it is (the contact distance stays as set) */
+  const IONS={1:['Na⁺',22.99],2:['Mg²⁺',24.31],'-1':['Cl⁻',35.45],'-2':['O²⁻',16.00]};
+  function nameIon(b,k){const ion=IONS[b.p[k]];if(!ion)return;if(k==='Q1')b.p.tag1=ion[0];else{b.p.tag2=ion[0];b.p.m=ion[1];}}
   function control(c){
     if(c.molecule)return moleculeControl(c);
     if(c.hbPair)return pairControl(c);
