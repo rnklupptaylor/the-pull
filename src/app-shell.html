@@ -19,7 +19,7 @@
         <h1 id="startLogo"></h1>
         <p class="start-intro">Ask why water weakens the pull between ions, why water is so sticky and why even argon condenses. Let two molecules meet and measure every attraction against the thermal energy kT.</p>
       </div>
-      <div class="start-controls"><div class="start-control-group"><span class="start-control-label">Appearance</span><div id="startTheme"></div></div></div>
+      <div class="start-controls"><div class="start-control-group"><span class="start-control-label">Appearance</span><div id="startTheme"></div></div><div class="start-control-group"><span class="start-control-label">Language</span><div id="startLang"></div></div></div>
     </header>
     <nav id="startLessons" class="start-grid" aria-label="Lessons, Lab and Theory"></nav>
     <footer class="start-foot"><span>Start anywhere. Return here with the logo. Concept: Prof. Robin N. Klupp Taylor (FAU Erlangen-Nürnberg); developed with ChatGPT (2025) and Claude (2026).</span><span>@@NAME@@ <span class="start-version">@@VERSION@@</span></span></footer>
@@ -29,7 +29,7 @@
   <header class="top">
     <span id="topLogo"></span>
     <div class="top-lesson"><span id="topNum" class="top-num"></span><span id="topName" class="top-name"></span></div>
-    <div class="top-tools"><div id="topTheme"></div><a class="icon-btn" href="#theory">Theory</a></div>
+    <div class="top-tools"><div id="topTheme"></div><div id="topLang"></div><a class="icon-btn" id="topTheory" href="#theory">Theory</a></div>
   </header>
   <main id="lessonView" class="lesson">
     <h1 id="lessonQuestion" class="lesson-question"></h1>
@@ -46,11 +46,14 @@
     </div>
   </main>
 </div>
+<script>@@INCLUDE:src/content/de.js@@</script>
+<script>@@INCLUDE:src/ui/i18n.js@@</script>
 <script>@@INCLUDE:src/physics/keesom-table.js@@</script>
 <script>@@INCLUDE:src/physics/interactions.js@@</script>
 <script>@@INCLUDE:src/physics/bench.js@@</script>
 <script>@@INCLUDE:src/content/lessons.js@@</script>
 <script>@@INCLUDE:src/content/theory.js@@</script>
+<script>@@INCLUDE:src/content/theory-de.js@@</script>
 <script>@@INCLUDE:src/ui/brand.js@@</script>
 <script>@@INCLUDE:src/ui/draw.js@@</script>
 <script>@@INCLUDE:src/ui/cards.js@@</script>

@@ -142,3 +142,5 @@ details .lx-reset{margin:8px 0 2px}
 .lx-leg{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:1px 9px 1px 6px;font:inherit;color:inherit;cursor:pointer}
 .lx-leg[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
 .lx-leg i{display:inline-block;width:10px;height:10px;border-radius:50%}
+/* language switch: on phones only the other language is offered in the top bar */
+@media (max-width:640px){#topLang .lang-seg button[aria-pressed="true"]{display:none}#topLang .lang-seg{padding:2px}}

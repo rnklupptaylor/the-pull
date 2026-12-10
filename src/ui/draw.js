@@ -46,7 +46,7 @@ function species(ctx,kind,x,y,R,o={}){
 /* induced dipole direction (screen angle) at the right partner for a dipole at the left with in-plane angle a: field ∝ (2cos a, sin a·(−1)) */
 const inducedAngle=a=>Math.atan2(-Math.sin(a),2*Math.cos(a));
 /* canvas text with εr drawn as ε with a subscript r (left-aligned at x) */
-function textSub(c,t,x,y){const parts=t.split(/(εr)(?![a-zA-Z])/),f=c.font,m=f.match(/([\d.]+)px/),px=m?+m[1]:12,small=f.replace(/[\d.]+px/,(px*0.68).toFixed(1)+'px'),al=c.textAlign;c.textAlign='left';
+function textSub(c,t,x,y){if(root.TpI18n)t=root.TpI18n.T(t);const parts=t.split(/(εr)(?![a-zA-Z])/),f=c.font,m=f.match(/([\d.]+)px/),px=m?+m[1]:12,small=f.replace(/[\d.]+px/,(px*0.68).toFixed(1)+'px'),al=c.textAlign;c.textAlign='left';
   for(const s of parts){if(s==='εr'){c.fillText('ε',x,y);x+=c.measureText('ε').width;c.font=small;c.fillText('r',x,y+px*0.28);x+=c.measureText('r').width+px*0.05;c.font=f;}
     else if(s){c.fillText(s,x,y);x+=c.measureText(s).width;}}
   c.textAlign=al;return x;}

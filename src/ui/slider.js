@@ -20,7 +20,8 @@ function make(c,value,{onInput,onChange}){
   const fromS=s=>c.log?c.min*(c.max/c.min)**(s/1000):c.min+(c.max-c.min)*s/1000;
   const snap=v=>{v=Math.max(c.min,Math.min(c.max,v));if(c.step)v=Math.round(v/c.step)*c.step;return +(+v).toPrecision(10);};
   const digits=v=>E.digits!=null?E.digits:Math.abs(v)>=100?0:Math.abs(v)>=10?1:Math.abs(v)>=1?2:3;
-  const show=v=>{const d=v*scale;num.value=Math.abs(d)>=1e5||(Math.abs(d)<1e-3&&d!==0)?d.toExponential(2):(+d.toFixed(digits(d))).toString();};
+  const loc=root.TpI18n?root.TpI18n.num:x=>x; // German: decimal comma
+  const show=v=>{const d=v*scale;num.value=loc(Math.abs(d)>=1e5||(Math.abs(d)<1e-3&&d!==0)?d.toExponential(2):(+d.toFixed(digits(d))).toString());};
   let cur=snap(value);
   function set(v,commit){cur=snap(v);range.value=toS(cur);show(cur);onInput?.(cur);if(commit)onChange?.(cur);}
   // one step: the slider's own step for linear scales (at least 1/200 of the range), 1/50 of the decades for log scales

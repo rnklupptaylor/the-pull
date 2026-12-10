@@ -96,7 +96,7 @@ function mount(ctx){
       const seg=el('div','seg');for(const [v,t] of c.seg){const bt=el('button','',t);bt.type='button';bt.onclick=()=>{setV(c,v);sync();};seg.append(bt);}
       const sync=()=>seg.querySelectorAll('button').forEach((bt,i)=>bt.setAttribute('aria-pressed',String(c.seg[i][0]===getV(c))));
       row.append(seg);if(c.hint)row.append(el('span','pv-hint',c.hint));sync();setters.push(sync);return row;}
-    const s=root.TpSlider.make({...c,entry:c.deg?{scale:180/Math.PI,unit:'°',digits:0}:undefined,min:c.deg?c.min*Math.PI/180:c.min,max:c.deg?c.max*Math.PI/180:c.max,step:c.deg?c.step*Math.PI/180:c.step},getV(c),{onInput:v=>setV(c,v)});
+    const s=root.TpSlider.make({...c,entry:c.deg?{scale:180/Math.PI,unit:'°',digits:0}:c.entry,min:c.deg?c.min*Math.PI/180:c.min,max:c.deg?c.max*Math.PI/180:c.max,step:c.deg?c.step*Math.PI/180:c.step},getV(c),{onInput:v=>setV(c,v)});
     if(c.presets){const pr=el('div','lx-presets');for(const [t,v] of c.presets){const bt=el('button','',t);bt.type='button';bt.onclick=()=>{setV(c,v);s.set(v);};pr.append(bt);}s.row.querySelector('.pv-control-head').after(pr);}
     setters.push(()=>s.set(getV(c)));
     if(c.onlyHard)setters.push(()=>{s.row.hidden=!g.hard;});
