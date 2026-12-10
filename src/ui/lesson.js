@@ -9,7 +9,7 @@ const el=(t,cl,x)=>{const e=document.createElement(t);if(cl)e.className=cl;if(x!
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const sig=x=>x>=100?Math.round(x).toString():x>=10?(+x.toFixed(1)).toString():(+x.toFixed(2)).toString();
 const fmtT=s=>s<1e-12?sig(s*1e15)+' fs':s<1e-9?sig(s*1e12)+' ps':sig(s*1e9)+' ns';
-const fmtE=v=>{const a=Math.abs(v);return (v<0?'−':'')+(a>=100?a.toFixed(0):a>=10?a.toFixed(1):a>=0.01?a.toFixed(2):a===0?'0':a.toExponential(1).replace('e-','×10⁻').replace(/⁻(\d+)/,(m,d)=>'⁻'+d.replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c])));};
+const fmtE=v=>{const a=Math.abs(v);if(a<1e-6)return '0';return (v<0?'−':'')+(a>=100?a.toFixed(0):a>=10?a.toFixed(1):a>=0.01?a.toFixed(2):a===0?'0':a.toExponential(1).replace('e-','×10⁻').replace(/⁻(\d+)/,(m,d)=>'⁻'+d.replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c])));};
 const fmtF=f=>{const a=Math.abs(f)*1e12;if(a<0.005)return '0 pN';const s=a>=100?a.toFixed(0):a>=1?a.toFixed(1):a>=0.01?a.toFixed(2):a.toExponential(1);return (f<0?'−':'')+s+' pN';};
 
 /* Lab: what each row uses, and how its controls look */
