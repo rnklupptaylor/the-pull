@@ -135,7 +135,7 @@ const DE_LESSONS={
      'Vergleichen Sie die beiden Zeilen in großem Abstand (r > 10 Å) und aus der Nähe. Wo verhält sich der rotierende Dipol wie ein fester? Vergleichen Sie |φ| mit kT.',
      'Finden Sie den Winkel θ, bei dem auf den festen Dipol gar keine Kraft wirkt.',
      'Stellen Sie εr = 78 ein. Diese Abschirmung stimmt nur, wenn Wasser den Raum zwischen den Partnern füllt. Stimmt sie für das erste Wassermolekül, das das Ion berührt?',
-     'Schalten Sie das Wasser hinter der ersten Hydrathülle ein. Wie stark ist es bei Kontakt gebunden, verglichen mit einem Wassermolekül in der ersten Hülle? Welche Ionen würden mehr Wasser stärker binden?']},
+     'Schalten Sie das Wasser hinter der ersten Hydrathülle ein. Wie stark bindet das Ion selbst es bei Kontakt noch, verglichen mit einem Wassermolekül in der ersten Hülle? Was könnte eine zweite Wasserschicht sonst festhalten? (Tipp: Lektion 06.)']},
   dipoles:{question:'Ziehen sich polare Moleküle noch an, wenn sie frei rotieren?',
    slogan:'Richten Sie sie aus. Lassen Sie sie dann rotieren.',
    predict:{q:'Erhöhen Sie die Temperatur von 250 K auf 350 K. Welches Paar verliert an Anziehung?',

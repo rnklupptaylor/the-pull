@@ -45,7 +45,7 @@ const LESSONS=[
      'Compare the two rows far away (r > 10 Å) and close in. Where does the rotating dipole behave like a fixed one? Compare |φ| with kT.',
      'Find the angle θ at which the fixed dipole feels no force at all.',
      'Set εr = 78. This screening is only right when bulk water fills the space between the partners. Is it right for the first water molecule touching the ion?',
-     'Switch on the water beyond the first hydration shell. How strongly is it bound at contact compared with a water molecule in the first shell? Which ions would bind more water more strongly?']},
+     'Switch on the water beyond the first hydration shell. How strongly does the ion itself still bind it at contact, compared with a water molecule in the first shell? What else could hold a second layer of water in place? (Hint: lesson 06.)']},
   {id:'dipoles',num:'03',name:'Two dipoles',accent:'#1b9e6f',
    question:'Do polar molecules still attract when they tumble?',
    slogan:'Line them up. Then let them spin.',
