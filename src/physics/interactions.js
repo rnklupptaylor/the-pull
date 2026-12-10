@@ -73,10 +73,35 @@ const ROWS={
     bohr:(r,p,g)=>{const n1=nu(p.I1),n2=nu(p.I2);return -2*C.H*Math.sqrt(n1*n2)*aSI(p.a1)*aSI(p.a2)/r**6;}},
   lj:{name:'Lennard-Jones 12-6',short:'Lennard-Jones',sub:'',n:6,anchor:'atom1',mover:'atom2',ownCore:true,
     phi:(r,p,g)=>{const s6=(p.sig*C.ANG/r)**6;return 4*p.epsK*C.KB*(g.hard?-s6:s6*s6-s6);}},
-  hbond:{name:'Hydrogen bond',short:'H-bond',sub:'charge – dipole',n:2,anchor:'donor1',mover:'acceptor2',
-    /* the δ+ hydrogen of the donor is a point charge; the acceptor's lone pair is the negative end of its dipole */
-    phi:(r,p,g)=>-C.KE*p.qH*C.E*uSI(p.u2)*Math.cos(p.th2)/(g.epsr*r*r)},
+  hbond:{name:'Hydrogen bond',short:'H-bond',sub:'δ+ H – lone pair',n:2,anchor:'donor1',mover:'acceptor2',
+    /* the δ+ hydrogen of the donor is a point charge; the acceptor is a set of point charges on its lone pairs (−) and
+     * its hydrogens (+), in its real 3D geometry (TIP5P-style sites). Far away this is a charge – dipole r⁻² law. */
+    phi:(r,p,g)=>C.KE*p.qH*C.E*C.E*acceptorSum(p.acc,r/C.ANG,p.th2)/(g.epsr*C.ANG)},
 };
+/* ---------- hydrogen-bond acceptors: point-charge sites (Å, e) relative to the acceptor atom ----------
+ * Drawing plane = xy, the donor hydrogen sits on the −x side. θ = 0: one lone pair points straight at the hydrogen.
+ * Lone-pair sites at 0.70 Å (as in the TIP5P water model); site charges give the molecule's dipole moment. */
+const D2R=Math.PI/180;
+const pol=(aDeg,len,zDeg=0)=>[len*Math.cos(aDeg*D2R)*Math.cos(zDeg*D2R),len*Math.sin(aDeg*D2R)*Math.cos(zDeg*D2R),len*Math.sin(zDeg*D2R)];
+const ACCEPTORS={
+  water:{atom:'O',name:'water',sites:(()=>{const q=0.241,hb=125.26+180,c=Math.cos(52.26*D2R),sn=Math.sin(52.26*D2R),L=0.9572;
+    return [{k:'lp',x:pol(180,0.7),q:-q},{k:'lp',x:pol(70.53,0.7),q:-q},
+      {k:'h',x:[L*c*Math.cos(hb*D2R),L*c*Math.sin(hb*D2R),L*sn],q},{k:'h',x:[L*c*Math.cos(hb*D2R),L*c*Math.sin(hb*D2R),-L*sn],q}];})()},
+  ammonia:{atom:'N',name:'ammonia',sites:(()=>{const q=0.0945,a=68*D2R,L=1.012,out=[{k:'lp',x:pol(180,0.7),q:-3*q}];
+    for(const ph of [0,120,240])out.push({k:'h',x:[L*Math.cos(a),L*Math.sin(a)*Math.cos(ph*D2R),L*Math.sin(a)*Math.sin(ph*D2R)],q});return out;})()},
+};
+/* Σ q_i / |R_i| (e/Å) seen by the donor hydrogen at the origin when the acceptor atom sits at distance r (Å), turned by θ */
+function acceptorSum(acc,r,th){const A=ACCEPTORS[acc]||ACCEPTORS.water,c=Math.cos(th),s=Math.sin(th);let sum=0;
+  for(const {x,q} of A.sites){const X=x[0]*c-x[1]*s+r,Y=x[0]*s+x[1]*c;sum+=q/Math.hypot(X,Y,x[2]);}return sum;}
+/* donor–acceptor pairings. δ+ is chosen so that the pair at its H···A distance, lone pair facing the hydrogen,
+ * has the binding energy of the gas-phase dimer (De, approximate literature values). */
+const HB_PAIRS={
+  ww:{label:'O–H ··· O (water → water)',don:'O',acc:'water',d:1.95,De:21,tag1:'HO–H',tag2:':OH₂'},
+  wn:{label:'O–H ··· N (water → ammonia)',don:'O',acc:'ammonia',d:2.0,De:26,tag1:'HO–H',tag2:':NH₃'},
+  nn:{label:'N–H ··· N (ammonia → ammonia)',don:'N',acc:'ammonia',d:2.3,De:13,tag1:'H₂N–H',tag2:':NH₃'},
+};
+for(const P of Object.values(HB_PAIRS))P.qH=-P.De*1000/C.NA/(C.KE*C.E*C.E*acceptorSum(P.acc,P.d,0)/C.ANG);
+const hbPair=k=>{const P=HB_PAIRS[k]||HB_PAIRS.ww;return {pair:k in HB_PAIRS?k:'ww',acc:P.acc,don:P.don,qH:P.qH,d:P.d,tag1:P.tag1,tag2:P.tag2};};
 const ORDER=['coulomb','ionDipole','ionDipoleRot','dipoleDipole','keesom','ionInduced','dipoleInduced','debye','london','lj','hbond'];
 
 /* Default parameters of each row (species chosen to give familiar numbers). */
@@ -93,7 +118,7 @@ const ROW_DEF={
   debye:{a2:2.6,d:3.3,r0:6,m:16,tag1:'H₂O',tag2:'CH₄'},
   london:{a1:2.6,a2:2.6,I1:12.6,I2:12.6,d:3.8,r0:7,m:16,tag1:'CH₄',tag2:'CH₄'},
   lj:{epsK:120,sig:3.4,d:3.82,r0:8,m:39.95,tag1:'Ar',tag2:'Ar'},
-  hbond:{qH:0.15,d:1.9,r0:8,tag1:'O–H',tag2:':O'},
+  hbond:{...hbPair('ww'),th2:0,r0:8},
 };
 const rowDefaults=id=>({...DEF,...ROW_DEF[id]});
 
@@ -132,5 +157,5 @@ function orientEnergy(id,r,p,g,a){
   return 0;
 }
 
-root.TpPhysics={C,ROWS,ORDER,rowDefaults,coreA,total,force,rKT,slope,orientEnergy,keesomG,debyeG,lnSinhc,nu,kT};
+root.TpPhysics={C,ROWS,ORDER,ACCEPTORS,HB_PAIRS,hbPair,acceptorSum,rowDefaults,coreA,total,force,rKT,slope,orientEnergy,keesomG,debyeG,lnSinhc,nu,kT};
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -2,7 +2,7 @@
  * Arrow convention: a dipole arrow points from the negative to the positive end. Angles: from +x, anticlockwise. */
 (function(root){
 'use strict';
-const COL={plus:'#d8382c',minus:'#2a78d6',dipole:'#1b9e6f',polar:'#9b988f',atom:'#7b8fa8',oxygen:'#c4473a',hyd:'#f2f1ec',lone:'#8b5fbf',induced:'#e0a526'};
+const COL={plus:'#d8382c',minus:'#2a78d6',dipole:'#1b9e6f',polar:'#9b988f',atom:'#7b8fa8',oxygen:'#c4473a',hyd:'#f2f1ec',lone:'#8b5fbf',nitrogen:'#3b5bbd',induced:'#e0a526'};
 function ball(ctx,x,y,R,fill,dark){
   const g=ctx.createRadialGradient(x-R*0.35,y-R*0.4,R*0.1,x,y,R);
   g.addColorStop(0,shade(fill,0.45));g.addColorStop(0.7,fill);g.addColorStop(1,shade(fill,-0.25));
@@ -30,13 +30,17 @@ function species(ctx,kind,x,y,R,o={}){
   else if(kind==='dipole'){ball(ctx,x,y,R,COL.dipole,dark);arrow(ctx,x,y,o.ang||0,R*0.72*(o.len??1),'#fff',Math.max(2,R*0.13));}
   else if(kind==='polar'||kind==='atom'){ball(ctx,x,y,R,kind==='atom'?COL.atom:COL.polar,dark);
     if(o.induced)arrow(ctx,x,y,o.induced.ang,R*0.75*o.induced.len,COL.induced,Math.max(2,R*0.12));}
-  else if(kind==='donor'){ // H at (x,y), oxygen to the left
-    const Ro=R*1.25;ball(ctx,x-R*0.55-Ro*0.75,y,Ro,COL.oxygen,dark);ball(ctx,x,y,R*0.55,COL.hyd,dark);
-    label(ctx,x,y+R*0.55+9,'δ+',Math.max(10,R*0.45),dark?'#fff':'#333');label(ctx,x-R*0.55-Ro*0.75,y+1,'O',Math.max(10,R*0.7),'#fff');}
-  else if(kind==='acceptor'){const a=(o.ang||0)+Math.PI;
-    for(const s of [-0.5,0.5]){const ax=x+Math.cos(a+s)*R*0.95,ay=y-Math.sin(a+s)*R*0.95;
-      ctx.save();ctx.translate(ax,ay);ctx.rotate(-(a+s));ctx.beginPath();ctx.ellipse(0,0,R*0.38,R*0.22,0,0,2*Math.PI);ctx.fillStyle=COL.lone+'cc';ctx.fill();ctx.restore();}
-    ball(ctx,x,y,R,COL.oxygen,dark);arrow(ctx,x,y,o.ang||0,R*0.65,'#fff',Math.max(2,R*0.12));}
+  else if(kind==='donor'){ // H at (x,y), its O or N to the left
+    const Ro=R*1.25,col=o.atom==='N'?COL.nitrogen:COL.oxygen;ball(ctx,x-R*0.55-Ro*0.75,y,Ro,col,dark);ball(ctx,x,y,R*0.55,COL.hyd,dark);
+    label(ctx,x,y+R*0.55+9,'δ+',Math.max(10,R*0.45),dark?'#fff':'#333');label(ctx,x-R*0.55-Ro*0.75,y+1,o.atom||'O',Math.max(10,R*0.7),'#fff');}
+  else if(kind==='acceptor'){ // atom at (x,y) with its lone pairs and hydrogens (o.sites from TpPhysics.ACCEPTORS, turned by o.ang)
+    const A=o.acceptor,th=o.ang||0,c=Math.cos(th),s=Math.sin(th),Ra=R*0.6,k=Ra/0.55,col=A&&A.atom==='N'?COL.nitrogen:COL.oxygen;
+    const sites=(A?A.sites:[]).map(t=>({...t,X:x+(t.x[0]*c-t.x[1]*s)*k,Y:y-(t.x[0]*s+t.x[1]*c)*k,z:t.x[2]}));
+    const back=sites.filter(t=>t.z<-0.05),front=sites.filter(t=>t.z>=-0.05);
+    const draw1=t=>{if(t.k==='h'){ball(ctx,t.X,t.Y,Ra*0.5,COL.hyd,dark);}
+      else{const a=Math.atan2(-(t.Y-y),t.X-x);ctx.save();ctx.translate(x+(t.X-x)*1.35,y+(t.Y-y)*1.35);ctx.rotate(-a);ctx.beginPath();ctx.ellipse(0,0,Ra*0.55,Ra*0.3,0,0,2*Math.PI);ctx.fillStyle=COL.lone+'d0';ctx.fill();ctx.restore();}};
+    ctx.save();ctx.globalAlpha=0.55;back.forEach(draw1);ctx.restore();
+    ball(ctx,x,y,Ra,col,dark);label(ctx,x,y+1,A?A.atom:'O',Math.max(10,Ra*0.8),'#fff');front.forEach(draw1);}
   if(o.flicker)arrow(ctx,x,y,o.flicker,R*0.75,COL.induced,Math.max(2,R*0.12));
 }
 /* induced dipole direction (screen angle) at the right partner for a dipole at the left with in-plane angle a: field ∝ (2cos a, sin a·(−1)) */

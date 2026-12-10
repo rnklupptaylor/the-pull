@@ -24,9 +24,14 @@ near('London C for water (1e-79 J m⁶)', -P.ROWS.london.phi(1e-9, { ...P.rowDef
 near('London Bohr estimate / London = 8/3', P.ROWS.london.bohr(4e-10, P.rowDefaults('london'), g) / P.ROWS.london.phi(4e-10, P.rowDefaults('london'), g), 8 / 3, 1e-9);
 near('London ignores εr', at('london', 4, {}, { ...g, epsr: 78 }) / at('london', 4), 1, 1e-12);
 near('LJ argon minimum depth at 2^(1/6)σ (kT)', at('lj', 3.4 * 2 ** (1 / 6)), -120 / 298, 1e-3);
-near('H-bond at 1.9 Å (kJ/mol)', at('hbond', 1.9) * kT * C.NA / 1000, -22.2, 0.3);
+near('H-bond water→water at 1.95 Å (kJ/mol)', at('hbond', 1.95) * kT * C.NA / 1000, -21, 0.05);
+{const P=TpPhysics,g={T:298,epsr:1};for(const [k,De] of [['wn',26],['nn',13]]){const p=P.rowDefaults('hbond');Object.assign(p,P.hbPair(k));
+  near('H-bond '+k+' at contact (kJ/mol)',P.ROWS.hbond.phi(p.d*1e-10,p,g)*C.NA/1000,-De,0.05);}
+ const p=P.rowDefaults('hbond');p.th2=Math.PI;near('H-bond water θ = 180° repels (sign)',Math.sign(P.ROWS.hbond.phi(1.95e-10,p,g)),1,0);
+ // dipole moments of the acceptor site models (D)
+ for(const [a,mu] of [['water',2.29],['ammonia',1.47]]){const m=P.ACCEPTORS[a].sites.reduce((v,s)=>v.map((x,i)=>x+s.q*s.x[i]),[0,0,0]);near('dipole of '+a+' sites (D)',Math.hypot(...m)*4.80320,mu,0.02);}}
 for (const [id, n] of [['coulomb', -1], ['ionDipole', -2], ['dipoleDipole', -3], ['ionInduced', -4], ['keesom', -6], ['london', -6], ['hbond', -2]])
-  near('slope ' + id + ' at 30 Å', P.slope(id, 30, P.rowDefaults(id), g), n, 0.02);
+  near('slope ' + id + ' at ' + (id==='hbond'?100:30) + ' Å', P.slope(id, id==='hbond'?100:30, P.rowDefaults(id), g), n, 0.02);
 // every row comes to rest at its contact distance (soft core) and at the wall (hard)
 for (const hard of [false, true]) for (const id of P.ORDER) {
   const gg = { ...g, hard }, b = B.make(id); B.settle(b, gg);

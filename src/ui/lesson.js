@@ -14,14 +14,14 @@ const fmtF=f=>{const a=Math.abs(f)*1e12;if(a<0.005)return '0 pN';const s=a>=100?
 
 /* Lab: what each row uses, and how its controls look */
 const USES={coulomb:['Q1','Q2'],ionDipole:['Q1','u2','th2'],ionDipoleRot:['Q1','u2'],dipoleDipole:['u1','u2','th1','th2','Phi'],keesom:['u1','u2'],
-  ionInduced:['Q1','a2'],dipoleInduced:['u1','th1','a2'],debye:['u1','a2'],london:['a1','a2','I1','I2'],lj:['epsK','sig'],hbond:['qH','u2','th2']};
+  ionInduced:['Q1','a2'],dipoleInduced:['u1','th1','a2'],debye:['u1','a2'],london:['a1','a2','I1','I2'],lj:['epsK','sig'],hbond:['pair','qH','th2']};
 const chargeSeg=[[-2,'−2'],[-1,'−1'],[1,'+1'],[2,'+2']];
 const META={Q1:{label:'Charge Q₁ (left)',seg:chargeSeg,unit:'e'},Q2:{label:'Charge Q₂ (right)',seg:chargeSeg,unit:'e'},
   u1:{label:'Dipole moment u₁ (left)',min:0,max:10,step:0.01,unit:'D'},u2:{label:'Dipole moment u₂ (right)',min:0,max:10,step:0.01,unit:'D'},
   a1:{label:'Polarisability α₀ (left)',min:0.2,max:10,step:0.01,unit:'Å³'},a2:{label:'Polarisability α₀ (right)',min:0.2,max:10,step:0.01,unit:'Å³'},
   I1:{label:'Ionisation energy hν (left)',min:5,max:25,step:0.1,unit:'eV'},I2:{label:'Ionisation energy hν (right)',min:5,max:25,step:0.1,unit:'eV'},
   th1:{label:'Angle θ₁ (left)',min:0,max:180,step:1,deg:true,unit:'°'},th2:{label:'Angle θ₂ (right)',min:0,max:180,step:1,deg:true,unit:'°'},
-  Phi:{label:'Twist Φ',min:0,max:180,step:1,deg:true,unit:'°'},qH:{label:'Effective charge on H, δ+',min:0.05,max:0.5,step:0.01,unit:'e'},
+  pair:{label:'Donor ··· acceptor',hbPair:true},Phi:{label:'Twist Φ',min:0,max:180,step:1,deg:true,unit:'°'},qH:{label:'Effective charge on H, δ+',min:0.05,max:0.5,step:0.01,unit:'e'},
   epsK:{label:'Well depth ε/k',min:10,max:500,step:1,unit:'K'},sig:{label:'Size σ',min:2.5,max:4.5,step:0.01,unit:'Å'},
   d:{label:'Contact distance',min:1.5,max:5,step:0.01,unit:'Å'},r0:{label:'Start distance',min:2,max:30,step:0.1,unit:'Å'},
   m:{label:'Mass of the right partner',min:1,max:200,step:0.1,unit:'amu',hint:'Heavier partners move more slowly; the end point does not change.'}};
@@ -73,6 +73,7 @@ function mount(ctx){
   }
   function control(c){
     if(c.molecule)return moleculeControl(c);
+    if(c.hbPair)return pairControl(c);
     if(c.seg){const row=el('div','pv-control'),head=el('div','pv-control-head');head.append(el('span','pv-control-name',c.label));row.append(head);
       const seg=el('div','seg');for(const [v,t] of c.seg){const bt=el('button','',t);bt.type='button';bt.onclick=()=>{setV(c,v);sync();};seg.append(bt);}
       const sync=()=>seg.querySelectorAll('button').forEach((bt,i)=>bt.setAttribute('aria-pressed',String(c.seg[i][0]===getV(c))));
@@ -82,6 +83,14 @@ function mount(ctx){
     setters.push(()=>s.set(getV(c)));
     if(c.onlyHard)setters.push(()=>{s.row.hidden=!g.hard;});
     return s.row;
+  }
+  function pairControl(c){
+    const row=el('div','pv-control'),head=el('div','pv-control-head');head.append(el('label','pv-control-name',c.label));
+    const sel=el('select','lx-select');for(const [k,v] of Object.entries(P.HB_PAIRS)){const o=el('option','',v.label);o.value=k;sel.append(o);}
+    const bs=()=>targets(c).filter(b=>b.id==='hbond');
+    sel.onchange=()=>{for(const b of bs())Object.assign(b.p,P.hbPair(sel.value));changed();setters.forEach(f=>f());};
+    row.append(head,sel);if(c.hint)row.append(el('span','pv-hint',c.hint));
+    setters.push(()=>{const b=bs()[0];if(b)sel.value=b.p.pair;});return row;
   }
   function moleculeControl(c){
     const row=el('div','pv-control'),head=el('div','pv-control-head');head.append(el('label','pv-control-name',c.label));
@@ -224,11 +233,11 @@ function mount(ctx){
     const a=b.ang;const o1={dark},o2={dark};let k1,k2;
     switch(R.anchor){case 'ion1':k1='ion';o1.q=p.Q1;break;case 'dipole1':k1='dipole';
         if(R.rot){const q=proj(a.t1,a.p1);o1.ang=q.ang;o1.len=q.len;}else o1.ang=p.th1;break;
-      case 'polar1':k1='polar';o1.flicker=flick;break;case 'atom1':k1='atom';break;case 'donor1':k1='donor';break;}
+      case 'polar1':k1='polar';o1.flicker=flick;break;case 'atom1':k1='atom';break;case 'donor1':k1='donor';o1.atom=p.don;break;}
     switch(R.mover){case 'ion2':k2='ion';o2.q=p.Q2;break;case 'dipole2':k2='dipole';
         if(R.rot){const q=proj(a.t2,a.p2);o2.ang=q.ang;o2.len=q.len;}else{o2.ang=p.th2;if(b.id==='dipoleDipole'){const q=proj(p.th2,p.Phi);o2.ang=q.ang;o2.len=q.len;}}break;
       case 'polar2':k2='polar';{let ia=0;if(b.id==='ionInduced')ia=p.Q1>0?0:Math.PI;else if(b.id==='london')ia=D.inducedAngle(flick);else ia=D.inducedAngle(R.rot?o1.ang:p.th1);o2.induced={ang:ia,len:str};}break;
-      case 'atom2':k2='atom';break;case 'acceptor2':k2='acceptor';o2.ang=p.th2;break;}
+      case 'atom2':k2='atom';break;case 'acceptor2':k2='acceptor';o2.ang=p.th2;o2.acceptor=P.ACCEPTORS[p.acc];break;}
     if(k1==='polar'&&b.id==='london')o1.flicker=flick;
     D.species(c,k1,xa,y,ra,o1);D.species(c,k2,xb,y,rb,o2);
   }

@@ -8,7 +8,7 @@ const SCENES={
   dipoles:{a:['dipole',{ang:0}],b:['dipole',{ang:0.5,len:0.9}],n:3,col:'#1b9e6f'},
   dispersion:{a:['polar',{flicker:2.4}],b:['polar',{induced:{ang:D.inducedAngle(2.4),len:1}}],n:6,col:'#c0882a'},
   repulsion:{a:['atom',{}],b:['atom',{}],n:12,col:'#8b5fbf',lj:true},
-  hbond:{a:['donor',{}],b:['acceptor',{ang:0}],n:2,col:'#1a8f9a'},
+  hbond:{a:['donor',{atom:'O'}],b:['acceptor',{ang:0,acceptor:root.TpPhysics.ACCEPTORS.water}],n:2,col:'#1a8f9a'},
 };
 function render(cv,id){
   const W=cv.width=640,H=cv.height=360,c=cv.getContext('2d');
