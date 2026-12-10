@@ -17,9 +17,10 @@ function draw(cv,M){
   const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
   const ink2=css('--ink-2'),grid=css('--grid'),axis=css('--axis'),muted=css('--muted');
   const g=M.g,kT=P.kT(g),log=M.mode==='log',force=M.quantity==='force',rMax=M.rMax;
+  const inJ=!force&&M.unit==='J',U=inJ?kT:1,kd=inJ?1:kT; // energies in kT (default) or in joules
   const dMin=Math.min(...M.rows.map(b=>b.p.d));
   const aligned=!log&&M.xmap&&M.xmap.x0>=40;
-  const L=aligned?M.xmap.x0:54,Tp=12,B=34;
+  const L=aligned?M.xmap.x0:inJ?72:54,Tp=12,B=34;
   const rMin=log?Math.max(1,dMin*0.8):aligned?0:Math.max(0,dMin*0.75);
   const pw=aligned?rMax*M.xmap.s:W-L-14,ph=H-Tp-B;if(pw<40||ph<40)return;
   const rStart=log?rMin:Math.max(rMin,dMin*0.55);
@@ -28,15 +29,16 @@ function draw(cv,M){
   const N=420,curves=M.rows.map(b=>{const pts=[],A=b.A,R=P.ROWS[b.id];
     const tot=r=>P.total(b.id,r,b.p,g,A),att=r=>R.phi(r,b.p,g);
     for(let i=0;i<=N;i++){const r=rAt(i);const hardCut=g.hard&&r<b.p.d;
-      const v=log?val(att,r,force,kT):hardCut?NaN:val(tot,r,force,kT);pts.push([r,v]);}return pts;});
+      const v=log?val(att,r,force,kd):hardCut?NaN:val(tot,r,force,kd);pts.push([r,v]);}return pts;});
   let y0,y1;
   const absMax=Math.max(...curves.flatMap(c=>c.map(p=>Math.abs(p[1])).filter(Number.isFinite)),1e-30);
   if(log){if(force){y1=10**Math.ceil(Math.log10(absMax));y0=y1*1e-7;}
-    else{y0=1e-4;y1=1e3;if(absMax<10)y1=100;if(absMax>1e3)y1=1e4;}}
-  else{let mn=force?0:-2;for(const c of curves)for(const [r,v] of c)if(Number.isFinite(v)&&r>=dMin*0.97)mn=Math.min(mn,v);
-    if(force){if(mn>=0)mn=-1e-3;}else mn=Math.max(mn,-400);y0=mn*1.12;y1=Math.max(force?-y0*0.3:1.5,-y0*0.45);}
+    else{y0=1e-4*U;y1=1e3*U;if(absMax<10*U)y1=100*U;if(absMax>1e3*U)y1=1e4*U;if(inJ){y0=10**Math.floor(Math.log10(y0));y1=10**Math.ceil(Math.log10(y1));}}}
+  else{let mn=force?0:-2*U;for(const c of curves)for(const [r,v] of c)if(Number.isFinite(v)&&r>=dMin*0.97)mn=Math.min(mn,v);
+    if(force){if(mn>=0)mn=-1e-3;}else mn=Math.max(mn,-400*U);y0=mn*1.12;y1=Math.max(force?-y0*0.3:1.5*U,-y0*0.45);}
   const X=r=>L+pw*(log?Math.log(r/rMin)/Math.log(rMax/rMin):(r-rMin)/(rMax-rMin));
   const Y=v=>log?Tp+ph*(1-Math.log(Math.max(v,y0*1e-3)/y0)/Math.log(y1/y0)):Tp+ph*(y1-v)/(y1-y0);
+  let narrowJ=false,expJ=0; // narrow screens: one shared power of ten in the axis title
   ctx.font='12px "JetBrains Mono",monospace';ctx.lineWidth=1;
   // grid + ticks
   ctx.strokeStyle=grid;ctx.fillStyle=muted;ctx.textAlign='center';ctx.textBaseline='top';
@@ -45,16 +47,16 @@ function draw(cv,M){
   else{const st=aligned?(rMax>40?10:rMax>16?5:rMax>8?2:1):niceStep(rMax-rMin,8);for(let r=Math.ceil(rMin/st)*st;r<=rMax+1e-9;r+=st){const x=X(r);ctx.beginPath();ctx.moveTo(x,Tp);ctx.lineTo(x,Tp+ph);ctx.stroke();ctx.fillText(+r.toFixed(2)+'',x,Tp+ph+5);}}
   ctx.textAlign='right';ctx.textBaseline='middle';
   if(log){const e0=Math.round(Math.log10(y0)),e1=Math.round(Math.log10(y1)),every=e1-e0>6?2:1;
-    for(let e=e0;e<=e1;e++){const y=Y(10**e);ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(L+pw,y);ctx.stroke();if((e-e0)%every===0)ctx.fillText(e===0?'1':e===1?'10':e===2?'100':'10'+sup(e),L-6,y);}}
-  else{const st=niceStep(y1-y0,6);for(let v=Math.ceil(y0/st)*st;v<=y1+1e-9*st;v+=st){const y=Y(v);ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(L+pw,y);ctx.stroke();ctx.fillText(fmt(v),L-6,y);}
+    for(let e=e0;e<=e1;e++){const y=Y(10**e);ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(L+pw,y);ctx.stroke();if((e-e0)%every===0)if(inJ)ctx.font='600 12px "Atkinson Hyperlegible",sans-serif';ctx.fillText(inJ?'10'+sup(e):e===0?'1':e===1?'10':e===2?'100':'10'+sup(e),L-6,y);}}
+  else{const st=niceStep(y1-y0,6);narrowJ=inJ&&L<70;expJ=Math.floor(Math.log10(st)+1e-9);for(let v=Math.ceil(y0/st)*st;v<=y1+1e-9*st;v+=st){const y=Y(v);ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(L+pw,y);ctx.stroke();if(inJ)ctx.font='600 12px "Atkinson Hyperlegible",sans-serif';ctx.fillText(inJ?(narrowJ?sci(v,st).replace(/ × 10.*/,''):sci(v,st)):fmt(v),L-6,y);}
     ctx.strokeStyle=axis;ctx.beginPath();ctx.moveTo(L,Y(0));ctx.lineTo(L+pw,Y(0));ctx.stroke();}
   // kT line (energy only)
-  if(!force){const yk=log?Y(1):Y(-1);ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle=ink2;ctx.beginPath();ctx.moveTo(L,yk);ctx.lineTo(L+pw,yk);ctx.stroke();ctx.restore();
+  if(!force){const yk=log?Y(U):Y(-U);ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle=ink2;ctx.beginPath();ctx.moveTo(L,yk);ctx.lineTo(L+pw,yk);ctx.stroke();ctx.restore();
     ctx.fillStyle=ink2;ctx.textAlign='right';ctx.textBaseline='bottom';ctx.font='700 12px "Atkinson Hyperlegible",sans-serif';ctx.fillText(log?'|φ| = kT':'φ = −kT',L+pw-4,yk-2);}
   else if(!log){ctx.fillStyle=ink2;ctx.textAlign='right';ctx.textBaseline='top';ctx.font='700 12px "Atkinson Hyperlegible",sans-serif';ctx.fillText('F > 0: repulsion · F < 0: attraction',L+pw-6,Tp+5);}
   // axis labels
   ctx.font='700 12px "Atkinson Hyperlegible",sans-serif';ctx.fillStyle=ink2;ctx.textAlign='right';ctx.textBaseline='alphabetic';ctx.fillText('r (Å)',L+pw,H-3);
-  ctx.save();ctx.translate(13,Tp+ph/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillText(force?(log?'|F| (pN)':'F (pN)'):(log?'|φ| / kT':'φ / kT'),0,0);ctx.restore();
+  ctx.save();ctx.translate(13,Tp+ph/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillText(force?(log?'|F| (pN)':'F (pN)'):(log?(inJ?'|φ| (J)':'|φ| / kT'):(inJ?(narrowJ?'φ (10'+sup(expJ)+' J)':'φ (J)'):'φ / kT')),0,0);ctx.restore();
   // curves
   ctx.save();ctx.beginPath();ctx.rect(L,Tp,pw,ph);ctx.clip();
   // with a medium (εr > 1): mark the distances where no water layer fits between the partners, so bulk εr is only a rough model there
@@ -68,7 +70,7 @@ function draw(cv,M){
     if(M.extras&&R.formula){
       for(const [fn,dash] of [['formula',[7,5]],['aligned',[2,4]]]){ctx.save();ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.beginPath();let on=false;
         const f=r=>R[fn](r,b.p,g);
-        for(let k=0;k<=N;k++){const r=rAt(k);if(!log&&r<b.p.d)continue;let v=val(f,r,force,kT);if(log)v=Math.abs(v);
+        for(let k=0;k<=N;k++){const r=rAt(k);if(!log&&r<b.p.d)continue;let v=val(f,r,force,kd);if(log)v=Math.abs(v);
           const x=X(r),y=Y(v);if(!Number.isFinite(y))continue;on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true;}
         ctx.stroke();ctx.restore();}
     }
@@ -83,12 +85,14 @@ function draw(cv,M){
   // current points
   M.rows.forEach(b=>{const r=Math.max(rMin,Math.min(rMax,b.r)),R=P.ROWS[b.id];
     if(!log&&g.hard&&r<b.p.d)return;
-    let v=log?Math.abs(val(x=>R.phi(x,b.p,g),r,force,kT)):val(x=>P.total(b.id,x,b.p,g,b.A),r,force,kT);
+    let v=log?Math.abs(val(x=>R.phi(x,b.p,g),r,force,kd)):val(x=>P.total(b.id,x,b.p,g,b.A),r,force,kd);
     const x=X(r),y=Y(v);if(!Number.isFinite(y))return;
     ctx.beginPath();ctx.arc(x,Math.max(Tp,Math.min(Tp+ph,y)),5.5,0,2*Math.PI);ctx.fillStyle=b.color;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=css('--surface');ctx.stroke();});
   ctx.restore();
   ctx.strokeStyle=axis;ctx.lineWidth=1;ctx.strokeRect(L+0.5,Tp+0.5,pw,ph);
 }
+/* tick label m × 10ⁿ, n from the tick step so all ticks share one exponent */
+const sci=(v,st)=>{if(Math.abs(v)<st*1e-6)return '0';const n=Math.floor(Math.log10(Math.abs(st))+1e-9),m=v/10**n;return (+m.toFixed(Math.abs(m)<10&&Math.abs(m-Math.round(m))>1e-6?1:0)+'').replace('-','−')+' × 10'+sup(n);};
 const sup=e=>String(e).replace('-','⁻').replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
 const fmt=v=>{const a=Math.abs(v);return a===0?'0':a>=100?v.toFixed(0):a>=10?(+v.toFixed(1))+'':a>=0.01?(+v.toFixed(2))+'':v.toExponential(0);};
 root.TpPlot={draw};

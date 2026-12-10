@@ -128,7 +128,7 @@ html.in-lesson,html.in-lesson body{overflow:hidden;height:100%}
   .pane-tabs button[aria-pressed="true"]{background:color-mix(in srgb,var(--lesson-accent) 20%,var(--surface));border-color:var(--lesson-accent)}
   .side .panel.controls-panel,.side .panel.guide{max-height:30dvh;grid-row:4}
   #app:not([data-pane="guide"]) .side .panel.guide,#app[data-pane="guide"] .side .panel.controls-panel{display:none}
-  .stage.lx{padding:6px;grid-template-rows:auto minmax(var(--bench-min-n,52px),var(--bench-fr,1fr)) minmax(130px,1fr)}
+  .stage.lx{padding:6px;grid-template-rows:auto minmax(var(--bench-min-n,52px),var(--bench-fr,1fr)) minmax(170px,1fr)}
   .lx-bar{gap:5px}.pv-btn{padding:5px 9px;font-size:13px}.pv-btn.pv-primary{min-width:70px}
   .lx-time{margin-left:0}.lx-time button{padding:4px 6px}
   .lx-clock{display:none}.top-tools #topTheme{display:none}.lx-legend{display:none}.lx-plottitle{font-size:12px}
@@ -137,4 +137,4 @@ html.in-lesson,html.in-lesson body{overflow:hidden;height:100%}
 .lx-reset{align-self:flex-start;font-size:13px;padding:4px 11px;margin:0 0 8px}
 details .lx-reset{margin:8px 0 2px}
 .lx-qtabs button{font-weight:700}
-@media (max-width:640px){.lx-plothead{flex-wrap:wrap;gap:6px}.lx-plottitle{display:none}}
+@media (max-width:640px){.lx-plothead{flex-wrap:nowrap;gap:4px}.lx-plottitle,.lx-plothead .lx-legend{display:none}.lx-plothead .seg button{padding:3px 7px;font-size:12px}.lx-plothead .seg{flex:none}}

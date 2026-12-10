@@ -30,7 +30,7 @@ const THERMAL={k:'g.thermal',label:'Thermal motion',seg:[[false,'Off'],[true,'On
 function mount(ctx){
   const L=ctx.lesson,isLab=L.id==='lab',lab={sel:0,chosen:['coulomb','keesom','london']};
   const g={T:298,epsr:1,hard:false,tau:2e-12,thermal:false};
-  let benches=[],running=false,finished=false,speedMode='manual',speedIdx=4,curSpeed=1e-12,raf=0,lastTs=0,flick=0,flickT=0,plotMode=L.plot?.log?'log':'lin',plotQty='phi',guess=null;
+  let benches=[],running=false,finished=false,speedMode='manual',speedIdx=4,curSpeed=1e-12,raf=0,lastTs=0,flick=0,flickT=0,plotMode=L.plot?.log?'log':'lin',plotQty='phi',plotUnit='kT',guess=null;
   const G0={...g};
   function build(){
     const specs=isLab?lab.chosen.map(id=>({id})):L.rows;
@@ -50,13 +50,16 @@ function mount(ctx){
   const plotWrap=el('div','lx-plotwrap'),plotHead=el('div','lx-plothead'),plotCv=el('canvas','lx-plot');
   const ptitle=el('span','lx-plottitle');const pseg=el('div','seg'),qseg=el('div','seg lx-qtabs');qseg.setAttribute('role','tablist');
   for(const [q,t] of [['phi','Potential'],['force','Force']]){const bt=el('button','',t);bt.type='button';bt.dataset.q=q;bt.setAttribute('role','tab');bt.onclick=()=>{plotQty=q;syncPlotSeg();drawAll();};qseg.append(bt);}
+  const useg=el('div','seg lx-units');useg.title='Units of the energy axis';
+  for(const [u,t] of [['kT','kT'],['J','J']]){const bt=el('button','',t);bt.type='button';bt.dataset.u=u;bt.onclick=()=>{plotUnit=u;syncPlotSeg();drawAll();};useg.append(bt);}
   for(const [m,t] of [['lin','Linear'],['log','Log–log']]){const bt=el('button','',t);bt.type='button';bt.dataset.m=m;bt.onclick=()=>{plotMode=m;syncPlotSeg();drawAll();};pseg.append(bt);}
-  const legend=el('div','lx-legend');plotHead.append(qseg,ptitle,legend,pseg);plotWrap.append(plotHead,plotCv);
+  const legend=el('div','lx-legend');plotHead.append(qseg,ptitle,legend,useg,pseg);plotWrap.append(plotHead,plotCv);
   st.append(bar,benchCv,plotWrap);
   function syncPlotSeg(){pseg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===plotMode)));
     qseg.querySelectorAll('button').forEach(b=>{const on=b.dataset.q===plotQty;b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-selected',String(on));});
-    const F=plotQty==='force';
-    ptitle.innerHTML=plotMode==='log'?(F?'Attractive force |F| against r, logarithmic axes':'Attraction |φ| / kT against r, logarithmic axes'):(F?'Force F(r) on the right partner':'Interaction potential φ(r) / kT');
+    useg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.u===plotUnit)));
+    const F=plotQty==='force';useg.hidden=F;
+    const uT=plotUnit==='J'?' (J)':' / kT';ptitle.innerHTML=plotMode==='log'?(F?'Attractive force |F| against r, logarithmic axes':'Attraction |φ|'+uT+' against r, logarithmic axes'):(F?'Force F(r) on the right partner':'Interaction potential φ(r)'+uT);
     legend.innerHTML=benches.map(b=>`<span><i style="background:${b.color}"></i>${P.ROWS[b.id].short}</span>`).join('')+(L.plot?.extras?'<span class="lx-dash">– – Keesom formula</span><span class="lx-dot">··· aligned</span>':'');}
   function sizeRows(){const n=Math.max(1,benches.length);st.style.setProperty('--bench-min',n*(n>6?34:n>4?46:62)+'px');st.style.setProperty('--bench-min-n',n*(n>4?36:52)+'px');st.style.setProperty('--bench-fr',(n<=2?n*0.55:Math.min(n*0.45,1.9))+'fr');}
   sizeRows();
@@ -197,7 +200,7 @@ function mount(ctx){
     const dpr=window.devicePixelRatio||1,W=benchCv.clientWidth,H=benchCv.clientHeight;if(!W||!H)return;
     if(benchCv.width!==Math.round(W*dpr)||benchCv.height!==Math.round(H*dpr)){benchCv.width=Math.round(W*dpr);benchCv.height=Math.round(H*dpr);}
     const c=benchCv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
-    const n=benches.length,lane=H/n,rMax=viewMax(),left=W<640?56:66,right=Math.min(60,W*0.06),s=(W-left-right)/rMax;
+    const n=benches.length,lane=H/n,rMax=viewMax(),left=W<640?56:84,right=Math.min(60,W*0.06),s=(W-left-right)/rMax;
     geo={lane,left,s};
     const ink=css('--ink'),ink2=css('--ink-2'),line=css('--line'),muted=css('--muted'),dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
     benches.forEach((b,i)=>{
@@ -243,7 +246,7 @@ function mount(ctx){
   }
   function viewMax(){const m=Math.max(...benches.map(b=>Math.max(b.p.r0,b.r)));return m<=8?8:m<=10?10:m<=12?12:m<=16?16:m<=20?20:m<=30?30:Math.ceil(m/10)*10;}
   function drawPlot(){let xmap=null;if(geo){const a=benchCv.getBoundingClientRect(),p=plotCv.getBoundingClientRect();xmap={x0:a.left+geo.left-p.left,s:geo.s*a.width/Math.max(1,benchCv.clientWidth)};}
-    root.TpPlot.draw(plotCv,{rows:benches,g,mode:plotMode,quantity:plotQty,rMax:viewMax(),extras:!!L.plot?.extras,xmap});}
+    root.TpPlot.draw(plotCv,{rows:benches,g,mode:plotMode,quantity:plotQty,unit:plotUnit,rMax:viewMax(),extras:!!L.plot?.extras,xmap});}
   function drawAll(){drawBenches();drawPlot();readouts();clockText();}
   function clockText(){const t=Math.max(...benches.map(b=>b.t));
     clock.textContent=`⏱ 1 s = ${fmtT(curSpeed)}${speedMode==='auto'?' · auto':''}   simulated ${fmtT(t||0)}`;
