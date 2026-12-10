@@ -27,6 +27,8 @@ const META={Q1:{label:'Charge Q₁ (left)',seg:chargeSeg,unit:'e'},Q2:{label:'Ch
   m:{label:'Mass of the right partner',min:1,max:200,step:0.1,unit:'amu',hint:'Heavier partners move more slowly; the end point does not change.'}};
 
 const THERMAL={k:'g.thermal',label:'Thermal motion',seg:[[false,'Off'],[true,'On']],hint:'Random kicks from the surroundings at temperature T. The partner then never rests; it jiggles, and escapes if the pull is only a few kT.'};
+const IONS={1:['Na⁺',22.99,1.0],2:['Mg²⁺',24.31,0.72],'-1':['Cl⁻',35.45,1.8],'-2':['O²⁻',16.00,1.4]};
+const ionR=q=>(IONS[q]||IONS[1])[2];
 function mount(ctx){
   const L=ctx.lesson,isLab=L.id==='lab',lab={sel:0,chosen:['coulomb','keesom','london']};
   const g={T:298,epsr:1,hard:false,tau:2e-12,thermal:false};
@@ -75,12 +77,13 @@ function mount(ctx){
   function getV(c){const [k]=c.k.split('+');if(k.startsWith('g.'))return g[k.slice(2)];const b=targets(c)[0];return b?b.p[k]:0;}
   function setV(c,v){
     if(c.k.startsWith('g.'))g[c.k.slice(2)]=v;
-    else for(const k of c.k.split('+'))for(const b of targets(c)){b.p[k]=v;if(k==='Q1'||k==='Q2')nameIon(b,k);}
+    else for(const k of c.k.split('+'))for(const b of targets(c)){const old=b.p[k];b.p[k]=v;if(k==='Q1'||k==='Q2')nameIon(b,k,old);}
     changed();
   }
-  /* a charge change also changes which ion it is (the contact distance stays as set) */
-  const IONS={1:['Na⁺',22.99],2:['Mg²⁺',24.31],'-1':['Cl⁻',35.45],'-2':['O²⁻',16.00]};
-  function nameIon(b,k){const ion=IONS[b.p[k]];if(!ion)return;if(k==='Q1')b.p.tag1=ion[0];else{b.p.tag2=ion[0];b.p.m=ion[1];}}
+  /* a charge change also changes which ion it is: name, size and (for the moving ion) mass. The contact distance changes
+   * by the difference of the ionic radii (Shannon, rounded so Na⁺ + Cl⁻ = 2.8 Å; Mg²⁺–O²⁻ 2.1 Å as in MgO) */
+  function nameIon(b,k,old){const ion=IONS[b.p[k]];if(!ion)return;if(k==='Q1')b.p.tag1=ion[0];else{b.p.tag2=ion[0];b.p.m=ion[1];}
+    const ro=IONS[old];if(ro)b.p.d=+(b.p.d-ro[2]+ion[2]).toFixed(2);}
   function control(c){
     if(c.molecule)return moleculeControl(c);
     if(c.hbPair)return pairControl(c);
@@ -235,7 +238,8 @@ function mount(ctx){
       for(let r=0;r<=rMax+1e-9;r+=step){const x=left+r*s;c.beginPath();c.moveTo(x,yr-3);c.lineTo(x,yr+3);c.stroke();if(lane>70)c.fillText(r+(r===0?'':' Å'),x,yr+3);}
       // partners
       const maxR=Math.max(6,Math.min((yr0-y0-top)/2-(lane>92?8:2),44)),f=b.id==='coulomb'?0.36:b.id==='ionDipole'||b.id==='ionDipoleRot'?0.43:b.id==='hbond'?0.3:0.5;
-      let ra=b.p.d*f*s,rb=b.p.d*(1-f)*s;const k=Math.min(1,maxR/Math.max(ra,rb));ra*=k;rb*=k;
+      let ra=b.p.d*f*s,rb=b.p.d*(1-f)*s;
+      if(R.anchor==='ion1'){const a1=Math.min(ionR(b.p.Q1),b.p.d*0.6);ra=a1*s;rb=(R.mover==='ion2'?Math.min(ionR(b.p.Q2),b.p.d-a1):b.p.d-a1)*s;}const k=Math.min(1,maxR/Math.max(ra,rb));ra*=k;rb*=k;
       const xa=left,xb=left+b.r*s;
       if(b.pull!=null){const xp=left+b.pull*s,Fp=B.pullForce(b,b.r*1e-10);c.save();c.strokeStyle=css('--ink-2');c.lineWidth=2;c.setLineDash([3,3]);
         c.beginPath();c.moveTo(xb,yc);c.lineTo(xp,yc);c.stroke();c.setLineDash([]);c.beginPath();c.arc(xp,yc,5,0,2*Math.PI);c.fillStyle=css('--ink-2');c.fill();

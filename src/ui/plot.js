@@ -37,7 +37,7 @@ function draw(cv,M){
   else{// range from the curves at and beyond contact (inside contact only the steep wall); repulsive curves set the top
     let mn=force?0:-2*U,mx=0;for(const c of curves)for(const [r,v] of c)if(Number.isFinite(v)&&r>=dMin*0.97){mn=Math.min(mn,v);}
     M.rows.forEach((b,i)=>{for(const [r,v] of curves[i])if(Number.isFinite(v)&&r>=b.p.d)mx=Math.max(mx,v);});
-    if(force){if(mn>=0)mn=-1e-3;mx=Math.min(mx,-mn*20+1);}else{mn=Math.max(mn,-400*U);mx=Math.min(mx,400*U);}
+    if(force){if(mn>=0)mn=-1e-3;mx=Math.min(mx,-mn*20+1);}else{mn=Math.max(mn,-1500*U);mx=Math.min(mx,1500*U);}
     y0=mn*1.12;y1=Math.max(force?-y0*0.3:1.5*U,-y0*0.45,mx*1.12);if(mx*1.12>-y0*4)y0=Math.min(y0,-mx*0.25);}
   const X=r=>L+pw*(log?Math.log(r/rMin)/Math.log(rMax/rMin):(r-rMin)/(rMax-rMin));
   const Y=v=>log?Tp+ph*(1-Math.log(Math.max(v,y0*1e-3)/y0)/Math.log(y1/y0)):Tp+ph*(y1-v)/(y1-y0);
