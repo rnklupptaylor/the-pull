@@ -259,6 +259,9 @@ function mount(ctx){
     clock.textContent=`⏱ 1 s = ${fmtT(curSpeed)}${speedMode==='auto'?' · auto':''}   simulated ${fmtT(t||0)}`;
     auto.setAttribute('aria-pressed',String(speedMode==='auto'));}
   /* ---------- run loop ---------- */
+  /* amplitude (Å) of the oscillation about the contact distance d: energy above the well bottom over the curvature there */
+  function oscAmp(b){const d=b.p.d*1e-10,h=1e-13,f=r=>P.total(b.id,r,b.p,g,b.A),k=(f(d+h)-2*f(d)+f(d-h))/(h*h);
+    const E=0.5*b.p.m*C.AMU*b.v*b.v+Math.max(0,f(b.r*1e-10)-f(d));return k>0?Math.sqrt(2*E/k)/1e-10:(Math.abs(b.r-b.p.d)+Math.abs(b.v)*1e-12/1e-10);}
   function frame(ts){
     raf=requestAnimationFrame(frame);
     const dtReal=lastTs?Math.min(0.05,(ts-lastTs)/1000):0;lastTs=ts;
@@ -268,8 +271,9 @@ function mount(ctx){
       curSpeed=speedMode==='auto'?Math.min(1e-10,Math.max(1e-14,Math.min(...shown().map(b=>B.autoSpeed(b,g))))):SPEEDS[speedIdx];
       if(!Number.isFinite(curSpeed))curSpeed=1e-12;
       for(const b of benches){B.advance(b,curSpeed*dtReal,g);
-        // at contact and moving less than 0.02 Å per real second: the rest of the settling is invisible, so finish it now
-        if(!g.thermal&&b.pull==null&&b.status==='running'&&b.r<b.p.d+0.05&&Math.abs(b.v)*curSpeed<2e-12)B.settle(b,g);}
+        // near the bottom of the well the oscillation dies away smoothly (friction); only once its amplitude is below
+        // one pixel, i.e. no longer visible, is the rest of the settling done at once
+        if(!g.thermal&&b.pull==null&&b.status==='running'&&geo&&Math.abs(b.r-b.p.d)<0.3&&oscAmp(b)*geo.s<1)B.settle(b,g);}
       if(!finished&&shown().every(b=>b.status==='rest'||b.status==='apart')){finished=true;ctx.reveal?.();} // keeps running: the user can still pull
     }
     drawAll();
