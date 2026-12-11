@@ -1,6 +1,6 @@
 # The Pull
 
-**Open the app: https://the-pull.ipt-apps.workers.dev**
+**Open the app: https://the-pull.smallscope.org**
 
 The Pull is a question-led teaching app about the forces between ions, dipoles and molecules. Two partners meet on a test bench: the left one is fixed, the right one is pulled in (or pushed away), and every interaction energy φ(r) is measured against the thermal energy kT. Seven short lessons each start from one question, a Lab gives all eleven interactions with every parameter, and a Theory page collects the equations and where they stop working.
 
@@ -25,7 +25,7 @@ Each lesson asks for a prediction first, runs the pair, draws φ(r)/kT (linear o
 
 | What | Where |
 |---|---|
-| Live version (branch `main`) | https://the-pull.ipt-apps.workers.dev |
+| Live version (branch `main`) | https://the-pull.smallscope.org |
 | Version in development (branch `dev`) | https://dev-the-pull.ipt-apps.workers.dev |
 | Released versions | [Releases](../../releases), tagged `v4.0`, `v4.1`, … |
 
