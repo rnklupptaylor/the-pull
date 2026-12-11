@@ -6,7 +6,7 @@
   "assets": { "directory": "./build/deploy" },
   "workers_dev": true,
   // Own address; the workers.dev address above keeps working.
-  "routes": [{ "pattern": "the-pull.tinymatter.org", "custom_domain": true }],
+  "routes": [{ "pattern": "the-pull.tinymatter.app", "custom_domain": true }],
   "preview_urls": true,
   "previews": {}
 }
