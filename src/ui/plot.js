@@ -46,6 +46,42 @@ function eqDraw(ctx,e,x,y,w,h,stacked,col,ink){ // x,y: top left of the box
   const nw=tw(ctx,e.num,F_TXT),dw=tw(ctx,e.den,F_TXT)+tw(ctx,e.hl,F_HL),fw=Math.max(nw,dw)+4;
   pr(e.num,xx+(fw-nw)/2,ym-9,F_TXT,ink);ctx.fillStyle=ink;ctx.fillRect(xx,ym-0.5,fw,1.2);
   const xd=pr(e.den,xx+(fw-dw)/2,ym+10,F_TXT,ink);hlAt(xd,ym+10);}
+/* occupancy grid of the drawn curves (cells of G px), used to keep labels off the curves */
+const G=4;
+function occupancy(polys,box){const occ=new Map();let id=0;const mark=(x,y)=>{const k=Math.floor(x/G)+','+Math.floor(y/G);let e=occ.get(k);if(!e)occ.set(k,e=new Set());e.add(id);};
+  for(const pl of polys){id=polys.indexOf(pl);for(let j=0;j<pl.length;j++){const [x1,y1]=pl[j];if(j===0){mark(x1,y1);continue;}const [x0,y0]=pl[j-1];
+    if((y0<box.Tp-40&&y1<box.Tp-40)||(y0>box.Tp+box.ph+40&&y1>box.Tp+box.ph+40))continue;
+    const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/(G/2));for(let t=1;t<=n;t++)mark(x0+(x1-x0)*t/n,y0+(y1-y0)*t/n);}}
+  return occ;}
+/* does any other curve than `own` pass within r px of (x,y)? */
+function crowded(occ,x,y,own,r){for(let gx=Math.floor((x-r)/G);gx<=Math.floor((x+r)/G);gx++)for(let gy=Math.floor((y-r)/G);gy<=Math.floor((y+r)/G);gy++){const e=occ.get(gx+','+gy);if(e)for(const i of e)if(i!==own)return true;}return false;}
+function free(occ,x,y,w,h,m){for(let gx=Math.floor((x-m)/G);gx<=Math.floor((x+w+m)/G);gx++)for(let gy=Math.floor((y-m)/G);gy<=Math.floor((y+h+m)/G);gy++)if(occ.has(gx+','+gy))return false;return true;}
+/* for each label: anchor points along its curve, box offsets in the order lower right, upper right, lower left, upper left */
+const OFFS=[[14,14],[30,24],[14,44],[50,14],[46,46],[80,30],[30,80],[90,90],[130,50],[50,130],[150,150]];
+function placeLabels(ctx,list,polys,box){
+  const occ=occupancy(polys,box),boxes=[],out=[];
+  list.forEach((lb,k)=>{const {w,h}=eqSize(ctx,lb.e,box.stacked),own=polys.indexOf(lb.pts);
+    const target=lb.which==='rep'?0.25:0.45+0.08*lb.i,anchors=lb.pts.filter((p,j)=>j%5===0&&p[0]>box.L+4&&p[0]<box.L+box.pw-4&&p[1]>box.Tp+4&&p[1]<box.Tp+box.ph-4)
+      .map(([x,y])=>({x,y,pref:Math.abs((x-box.L)/box.pw-target)+(lb.which==='rep'?Math.abs((y-box.Tp)/box.ph-0.3):0)+(crowded(occ,x,y,own,9)?3:0)}));
+    const cands=[];
+    for(const a of anchors)for(const [dx,dy] of OFFS)for(const [sx,sy,pen] of [[1,1,0],[1,-1,0.6],[-1,1,0.9],[-1,-1,1.2]]){
+      const bx=sx>0?a.x+dx:a.x-dx-w,by=sy>0?a.y+dy:a.y-dy-h;cands.push({bx,by,ax:a.x,ay:a.y,score:pen+a.pref*1.5+Math.hypot(dx,dy)/120});}
+    cands.sort((p,q)=>p.score-q.score);
+    for(const c of cands){if(c.bx<box.L+2||c.bx+w>box.L+box.pw-2||c.by<box.Tp+2||c.by+h>box.Tp+box.ph-2)continue;
+      if(boxes.some(o=>c.bx<o.x+o.w+4&&c.bx+w+4>o.x&&c.by<o.y+o.h+4&&c.by+h+4>o.y))continue;
+      if(!free(occ,c.bx,c.by,w,h,3))continue;
+      boxes.push({x:c.bx,y:c.by,w,h});out.push({k,bx:c.bx,by:c.by,w,h,ax:c.ax,ay:c.ay});return;}
+    // no spot clear of all curves (crowded plots): still show the equation, off the other labels
+    for(const c of cands){if(c.bx<box.L+2||c.bx+w>box.L+box.pw-2||c.by<box.Tp+2||c.by+h>box.Tp+box.ph-2)continue;
+      if(boxes.some(o=>c.bx<o.x+o.w+4&&c.bx+w+4>o.x&&c.by<o.y+o.h+4&&c.by+h+4>o.y))continue;
+      boxes.push({x:c.bx,y:c.by,w,h});out.push({k,bx:c.bx,by:c.by,w,h,ax:c.ax,ay:c.ay});return;}});
+  return out;}
+/* a light, hand-drawn looking arrow from the nearest point of the label box to the curve */
+function drawArrow(ctx,bx,by,w,h,ax,ay,col){
+  const sx=Math.max(bx,Math.min(bx+w,ax)),sy=Math.max(by,Math.min(by+h,ay)),dx=ax-sx,dy=ay-sy,d=Math.hypot(dx,dy);if(d<6)return;
+  const ux=dx/d,uy=dy/d,ex=ax-ux*3,ey=ay-uy*3,cx=(sx+ex)/2-uy*d*0.18,cy=(sy+ey)/2+ux*d*0.18;
+  ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(sx,sy);ctx.quadraticCurveTo(cx,cy,ex,ey);ctx.stroke();
+  const tx=ex-cx,ty=ey-cy,tl=Math.hypot(tx,ty)||1,vx=tx/tl,vy=ty/tl;ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-vx*7-vy*3.5,ey-vy*7+vx*3.5);ctx.lineTo(ex-vx*7+vy*3.5,ey-vy*7-vx*3.5);ctx.closePath();ctx.fill();ctx.restore();}
 function draw(cv,M){
   const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
@@ -103,46 +139,43 @@ function draw(cv,M){
     ctx.fillStyle=css('--grid');ctx.globalAlpha=0.55;ctx.fillRect(x0,Tp,x1-x0,ph);ctx.globalAlpha=1;
     ctx.fillStyle=muted;ctx.font='700 11px "Atkinson Hyperlegible",sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
     const t1='no room for water',t2='between: εr rough';const w=Math.max(ctx.measureText(t1).width,ctx.measureText(t2).width)+8;if(x1-x0>40){const bx=x1-w>x0?x1-w-2:x0+2;ctx.fillStyle=css('--surface');ctx.fillRect(bx,Tp+3,w,28);ctx.fillStyle=muted;ctx.fillText(t1,bx+4,Tp+5);root.TpDraw.textSub(ctx,t2,bx+4,Tp+18);}}
-  const labels=[];
+  const labels=[],polys=[];if(!force){const yk=log?Y(U):Y(-U);polys.push([[L,yk],[L+pw,yk]]);}
   M.rows.forEach((b,i)=>{
     const col=b.color,R=P.ROWS[b.id];
     if(M.extras&&R.formula){
       for(const [fn,dash] of [['formula',[7,5]],['aligned',[2,4]]]){ctx.save();ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.beginPath();let on=false;
-        const f=r=>R[fn](r,b.p,g);
+        const f=r=>R[fn](r,b.p,g),pl=[];polys.push(pl);
         for(let k=0;k<=N;k++){const r=rAt(k);if(!log&&r<b.p.d)continue;let v=val(f,r,force,kd);if(log)v=Math.abs(v);
-          const x=X(r),y=Y(v);if(!Number.isFinite(y))continue;on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true;}
+          const x=X(r),y=Y(v);if(!Number.isFinite(y))continue;pl.push([x,y]);on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true;}
         ctx.stroke();ctx.restore();}
     }
     if(M.terms){const pt=parts(b,g);
       for(const [fn,which] of [[pt.att,'att'],[pt.rep,'rep']]){if(!fn)continue;
         const pts=[];for(let k=0;k<=N;k++){const r=rAt(k);if(!log&&g.hard&&r<b.p.d)continue;let v=val(fn,r,force,kd);if(log)v=Math.abs(v);const x=X(r),y=Y(v);if(Number.isFinite(y))pts.push([x,y,r]);}
+        polys.push(pts);
         if(!(log&&which==='att')){ctx.save();ctx.setLineDash(which==='att'?[10,5]:[4,4]);ctx.strokeStyle=col;ctx.globalAlpha=0.85;ctx.lineWidth=1.7;ctx.beginPath();
           pts.forEach(([x,y],j)=>{const yy=Math.max(Tp-50,Math.min(Tp+ph+50,y));j?ctx.lineTo(x,yy):ctx.moveTo(x,yy);});ctx.stroke();ctx.restore();}
         const set=which==='att'?pt.eq:pt.eqRep,e=set&&(force?set.F:set.phi);
         if(e)labels.push({pts,e,col,which,i});}}
-    ctx.strokeStyle=col;ctx.lineWidth=2.4;let prevPos=null;ctx.beginPath();let on=false;
-    for(const [r,v] of curves[i]){if(!Number.isFinite(v)){on=false;continue;}
-      const pos=v>0,y=log?Y(Math.abs(v)):Y(v),x=X(r);
+    ctx.strokeStyle=col;ctx.lineWidth=2.4;let prevPos=null;ctx.beginPath();let on=false;let mp=[];polys.push(mp);
+    for(const [r,v] of curves[i]){if(!Number.isFinite(v)){on=false;mp=[];polys.push(mp);continue;}
+      const pos=v>0,y=log?Y(Math.abs(v)):Y(v),x=X(r);mp.push([x,y]);
       if(log&&prevPos!==null&&pos!==prevPos){ctx.stroke();ctx.setLineDash(pos?[6,4]:[]);ctx.beginPath();on=false;}
       if(log&&prevPos===null)ctx.setLineDash(pos?[6,4]:[]);
       prevPos=pos;on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true;}
     ctx.stroke();ctx.setLineDash([]);
   });
-  // equation labels next to the dashed term curves: first free spot along the curve, inside the plot, not over another label
-  if(labels.length){const boxes=[],ink=css('--ink');
-    M.rows.forEach(b=>{const r=Math.max(rMin,Math.min(rMax,b.r)),R=P.ROWS[b.id];const v=log?Math.abs(val(x=>R.phi(x,b.p,g),r,force,kd)):val(x=>P.total(b.id,x,b.p,g,b.A),r,force,kd);
-      const x=X(r),y=Math.max(Tp,Math.min(Tp+ph,Y(v)));if(Number.isFinite(y))boxes.push({x:x-9,y:y-9,w:18,h:18});});
-    const seen=new Set(),stacked=pw>=420;
-    for(const lb of labels){const key=lb.e.num+lb.e.hl;if(lb.which==='rep'&&seen.has(key))continue;seen.add(key); // one label for the same repulsive term
-      const {w,h}=eqSize(ctx,lb.e,stacked);
-      const target=lb.which==='rep'?Tp+ph*0.22:null,cand=lb.pts.filter((_,j)=>j%6===0).map(([x,y,r])=>{
-        const frac=(x-L)/pw;return {x,y,score:target!=null?Math.abs(y-target)/ph+Math.abs(frac-0.25)*0.3:Math.abs(frac-(0.5+0.1*lb.i))};}).sort((a,b)=>a.score-b.score);
-      for(const c of cand){for(const dy of [-h/2-6,h/2+6]){const bx=lb.which==='rep'?c.x+8:c.x-w/2,by=c.y+dy-h/2;
-          if(bx<L+2||bx+w>L+pw-2||by<Tp+2||by+h>Tp+ph-2)continue;if(boxes.some(o=>bx<o.x+o.w&&bx+w>o.x&&by<o.y+o.h&&by+h>o.y))continue;
-          boxes.push({x:bx,y:by,w,h});ctx.save();ctx.globalAlpha=0.88;ctx.fillStyle=css('--surface');ctx.fillRect(bx,by,w,h);ctx.restore();
-          ctx.strokeStyle=lb.col;ctx.lineWidth=1;ctx.setLineDash(lb.which==='att'?[4,3]:[2,2]);ctx.strokeRect(bx+0.5,by+0.5,w-1,h-1);ctx.setLineDash([]);
-          eqDraw(ctx,lb.e,bx,by,w,h,stacked,lb.col,ink);c.done=true;break;}
-        if(c.done)break;}}}
+  // equation labels: placed where no curve passes (preferably to the lower right of their curve), with a small arrow to it.
+  // The placement is cached and only recomputed when the curves change.
+  if(labels.length){const ink=css('--ink'),stacked=pw>=420,seen=new Set();
+    const list=labels.filter(lb=>{const key=lb.e.num+lb.e.hl;if(lb.which==='rep'&&seen.has(key))return false;seen.add(key);return true;}); // one label for the same repulsive term
+    const sig=[W,H,L,pw,ph,log,force,inJ,stacked,y0,y1,...list.map(lb=>lb.e.num+lb.pts.length+(lb.pts[lb.pts.length>>1]||[]).join(','))].join('|');
+    if(cv._lbl?.sig!==sig)cv._lbl={sig,placed:placeLabels(ctx,list,polys,{L,Tp,pw,ph,stacked})};
+    for(const q of cv._lbl.placed){const lb=list[q.k];if(!lb)continue;const {bx,by,w,h,ax,ay}=q;
+      drawArrow(ctx,bx,by,w,h,ax,ay,lb.col);
+      ctx.save();ctx.globalAlpha=0.92;ctx.fillStyle=css('--surface');ctx.fillRect(bx,by,w,h);ctx.restore();
+      ctx.strokeStyle=lb.col;ctx.lineWidth=1;ctx.setLineDash(lb.which==='att'?[4,3]:[2,2]);ctx.strokeRect(bx+0.5,by+0.5,w-1,h-1);ctx.setLineDash([]);
+      eqDraw(ctx,lb.e,bx,by,w,h,stacked,lb.col,ink);}}
   // current points
   M.rows.forEach(b=>{const r=Math.max(rMin,Math.min(rMax,b.r)),R=P.ROWS[b.id];
     if(!log&&g.hard&&r<b.p.d)return;
