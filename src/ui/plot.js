@@ -13,18 +13,19 @@ const PN=1e12;
 function val(fn,rA,force,kT){if(!force)return fn(rA*1e-10)/kT;const r=rA*1e-10,h=r*1e-5;return -(fn(r+h)-fn(r-h))/(2*h)*PN;}
 /* Equations of the contributing terms, shown next to their dashed curves when M.terms is on.
  * Each is a fraction: l (left side), s (sign), num (numerator), den + hl (denominator; hl = the r-dependence, highlighted).
- * phi: the energy term; F: the force F = −dφ/dr from it (F > 0 repulsion). Far-field forms are marked ≈. */
+ * phi: the energy term; rotating rows show the exact orientational average the app uses (the textbook r⁻⁴ / r⁻⁶ formulas are
+ * its far-field limit, drawn separately in lesson 03). F: the force F = −dφ/dr (F > 0 repulsion); far-field forms marked ≈. */
 const E=(l,s,num,den,hl)=>({l,s,num,den,hl});
 const EQ={
   coulomb:{phi:E('φ =','','Q₁Q₂','4πε₀εr ','r'),F:E('F =','','Q₁Q₂','4πε₀εr ','r²')},
   ionDipole:{phi:E('φ =','−','Qu cos θ','4πε₀εr ','r²'),F:E('F =','−','2Qu cos θ','4πε₀εr ','r³')},
   ionDipoleShell:{phi:E('φ =','−','Qu cos θ','4πε₀ · 78 ','r²'),F:E('F =','−','2Qu cos θ','4πε₀ · 78 ','r³')},
-  ionDipoleRot:{phi:E('φ ≈','−','Q²u²','6(4πε₀εr)²kT ','r⁴'),F:E('F ≈','−','2Q²u²','3(4πε₀εr)²kT ','r⁵')},
+  ionDipoleRot:{phi:E('φ = −kT ln(sinh x / x),  x =','','Qu','4πε₀εr kT ','r²'),F:E('F ≈','−','2Q²u²','3(4πε₀εr)²kT ','r⁵')},
   dipoleDipole:{phi:E('φ =','−','u₁u₂ f(θ₁,θ₂,Φ)','4πε₀εr ','r³'),F:E('F =','−','3u₁u₂ f(θ₁,θ₂,Φ)','4πε₀εr ','r⁴')},
-  keesom:{phi:E('φ ≈','−','u₁²u₂²','3(4πε₀εr)²kT ','r⁶'),F:E('F ≈','−','2u₁²u₂²','(4πε₀εr)²kT ','r⁷')},
+  keesom:{phi:E('φ = −kT ln⟨exp(−w/kT)⟩,  w =','−','u₁u₂ f(θ₁,θ₂,Φ)','4πε₀εr ','r³'),F:E('F ≈','−','2u₁²u₂²','(4πε₀εr)²kT ','r⁷')},
   ionInduced:{phi:E('φ =','−','Q²α₀','2(4πε₀εr)² ','r⁴'),F:E('F =','−','2Q²α₀','(4πε₀εr)² ','r⁵')},
   dipoleInduced:{phi:E('φ =','−','u²α₀(1 + 3 cos²θ)','2(4πε₀εr)² ','r⁶'),F:E('F =','−','3u²α₀(1 + 3 cos²θ)','(4πε₀εr)² ','r⁷')},
-  debye:{phi:E('φ ≈','−','u²α₀','(4πε₀εr)² ','r⁶'),F:E('F ≈','−','6u²α₀','(4πε₀εr)² ','r⁷')},
+  debye:{phi:E('φ = −kT ln⟨exp(−w/kT)⟩,  w =','−','u²α₀(1 + 3 cos²θ)','2(4πε₀εr)² ','r⁶'),F:E('F ≈','−','6u²α₀','(4πε₀εr)² ','r⁷')},
   london:{phi:E('φ =','−','3hν α₀²','4(4πε₀)² ','r⁶'),F:E('F =','−','9hν α₀²','2(4πε₀)² ','r⁷')},
   lj:{phi:E('φ =','−','4εσ⁶','','r⁶'),F:E('F =','−','24εσ⁶','','r⁷')},
   hbond:{phi:E('φ =','','δ⁺ Σᵢ qᵢ','4πε₀εr ','|rᵢ|'),F:E('F = −d/dr','','δ⁺ Σᵢ qᵢ','4πε₀εr ','|rᵢ|')}};
@@ -143,7 +144,7 @@ function draw(cv,M){
   M.rows.forEach((b,i)=>{
     const col=b.color,R=P.ROWS[b.id];
     if(M.extras&&R.formula){
-      for(const [fn,dash] of [['formula',[7,5]],['aligned',[2,4]]]){ctx.save();ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.beginPath();let on=false;
+      for(const [fn,dash] of [['formula',[9,3,2,3]],['aligned',[2,4]]]){ctx.save();ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.beginPath();let on=false;
         const f=r=>R[fn](r,b.p,g),pl=[];polys.push(pl);
         for(let k=0;k<=N;k++){const r=rAt(k);if(!log&&r<b.p.d)continue;let v=val(f,r,force,kd);if(log)v=Math.abs(v);
           const x=X(r),y=Y(v);if(!Number.isFinite(y))continue;pl.push([x,y]);on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true;}
