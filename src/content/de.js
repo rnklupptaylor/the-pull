@@ -82,7 +82,7 @@ const DE={
   // run bar and plot
   'Start':'Start','Pause':'Pause','Resume':'Weiter','Restart':'Neustart','To equilibrium':'Zum Gleichgewicht','◀ Slower':'◀ Langsamer','Faster ▶':'Schneller ▶',
   'Test benches: the left partner is fixed, the right partner moves. Drag it to set the start distance.':'Prüfstände: Der linke Partner ist fest, der rechte bewegt sich. Ziehen Sie ihn, um den Startabstand zu wählen.',
-  'Potential':'Potential','Force':'Kraft','Units of the energy axis':'Einheit der Energieachse','Linear':'Linear','Log–log':'Log-log',
+  'Potential':'Potential','Terms':'Terme','Show or hide the attractive and repulsive terms (dashed) and their equations':'Anziehende und abstoßende Terme (gestrichelt) und ihre Gleichungen zeigen oder verbergen','Force':'Kraft','Units of the energy axis':'Einheit der Energieachse','Linear':'Linear','Log–log':'Log-log',
   'Show or hide this row':'Diese Zeile zeigen oder verbergen','– – Keesom formula':'– – Keesom-Formel','··· aligned':'··· ausgerichtet',
   'Force F(r) on the right partner':'Kraft F(r) auf den rechten Partner','Attractive force |F| against r, logarithmic axes':'Anziehende Kraft |F| gegen r, logarithmische Achsen',
   'F > 0: repulsion · F < 0: attraction':'F > 0: Abstoßung · F < 0: Anziehung','no room for water':'kein Platz für Wasser','between: εr rough':'dazwischen: εr grob',

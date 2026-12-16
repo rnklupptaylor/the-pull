@@ -11,6 +11,20 @@ function niceStep(span,n){const raw=span/n,p=10**Math.floor(Math.log10(raw)),m=r
 const PN=1e12;
 /* value of one curve at r (Å): energy in kT or force in pN; fn(rSI) is an energy function in J */
 function val(fn,rA,force,kT){if(!force)return fn(rA*1e-10)/kT;const r=rA*1e-10,h=r*1e-5;return -(fn(r+h)-fn(r-h))/(2*h)*PN;}
+/* Equations of the contributing terms, shown next to their dashed curves when M.terms is on. [before, highlighted r-part, after] */
+const EQ={coulomb:['φ = Q₁Q₂ / 4πε₀εr ','r',''],ionDipole:['φ = −Qu cos θ / 4πε₀εr ','r²',''],ionDipoleRot:['φ ≈ −Q²u² / 6(4πε₀εr)²kT ','r⁴',''],
+  ionDipoleShell:['φ = −Qu cos θ / 4πε₀·78 ','r²',''],dipoleDipole:['φ = −u₁u₂ f(θ₁,θ₂,Φ) / 4πε₀εr ','r³',''],keesom:['φ ≈ −u₁²u₂² / 3(4πε₀εr)²kT ','r⁶',''],
+  ionInduced:['φ = −Q²α₀ / 2(4πε₀εr)² ','r⁴',''],dipoleInduced:['φ = −u²α₀(1 + 3 cos²θ) / 2(4πε₀εr)² ','r⁶',''],debye:['φ ≈ −u²α₀ / (4πε₀εr)² ','r⁶',''],
+  london:['φ = −¾ hν α₀² / (4πε₀)² ','r⁶',''],lj:['φ = −4ε (σ/','r',')⁶'],hbond:['φ = δ⁺ Σ qᵢ / 4πε₀εr ','|rᵢ|','']};
+const EQ_REP={lj:['φ = 4ε (σ/','r',')¹²'],core:['φ = A / ','r¹²','']};
+const SUPN=n=>String(n).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+/* attractive term and repulsive term of a row, as energy functions of r (m) in J; rep is null for a hard wall */
+function parts(b,g){const R=P.ROWS[b.id],p=b.p;
+  if(b.id==='lj'){const e=4*p.epsK*P.C.KB,s=r=>(p.sig*1e-10/r)**6;return {att:r=>-e*s(r),rep:g.hard?null:r=>e*s(r)**2,eq:EQ.lj,eqRep:EQ_REP.lj,n:6,nRep:12};}
+  const A=b.A??P.coreA(b.id,p,g);return {att:r=>R.phi(r,p,g),rep:g.hard?null:r=>A/r**12,eq:EQ[b.id],eqRep:EQ_REP.core,n:R.n,nRep:12};}
+function eqWidth(ctx,segs){return segs.reduce((w,[t,hl])=>{ctx.font=hl?'800 14px "Atkinson Hyperlegible",sans-serif':'600 11.5px "Atkinson Hyperlegible",sans-serif';return w+ctx.measureText(t).width;},0);}
+function eqDraw(ctx,segs,x,y,col,ink){for(const [t,hl] of segs){if(!t)continue;ctx.font=hl?'800 14px "Atkinson Hyperlegible",sans-serif':'600 11.5px "Atkinson Hyperlegible",sans-serif';
+    ctx.fillStyle=hl?col:ink;ctx.textAlign='left';ctx.textBaseline='middle';if(hl){root.TpDraw.textSub(ctx,t,x,y);ctx.fillRect(x,y+8,ctx.measureText(t).width,1.5);}else root.TpDraw.textSub(ctx,t,x,y);x+=ctx.measureText(t).width;}}
 function draw(cv,M){
   const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
@@ -68,6 +82,7 @@ function draw(cv,M){
     ctx.fillStyle=css('--grid');ctx.globalAlpha=0.55;ctx.fillRect(x0,Tp,x1-x0,ph);ctx.globalAlpha=1;
     ctx.fillStyle=muted;ctx.font='700 11px "Atkinson Hyperlegible",sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
     const t1='no room for water',t2='between: εr rough';const w=Math.max(ctx.measureText(t1).width,ctx.measureText(t2).width)+8;if(x1-x0>40){const bx=x1-w>x0?x1-w-2:x0+2;ctx.fillStyle=css('--surface');ctx.fillRect(bx,Tp+3,w,28);ctx.fillStyle=muted;ctx.fillText(t1,bx+4,Tp+5);root.TpDraw.textSub(ctx,t2,bx+4,Tp+18);}}
+  const labels=[];
   M.rows.forEach((b,i)=>{
     const col=b.color,R=P.ROWS[b.id];
     if(M.extras&&R.formula){
@@ -77,6 +92,13 @@ function draw(cv,M){
           const x=X(r),y=Y(v);if(!Number.isFinite(y))continue;on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true;}
         ctx.stroke();ctx.restore();}
     }
+    if(M.terms){const pt=parts(b,g);
+      for(const [fn,which] of [[pt.att,'att'],[pt.rep,'rep']]){if(!fn)continue;
+        const pts=[];for(let k=0;k<=N;k++){const r=rAt(k);if(!log&&g.hard&&r<b.p.d)continue;let v=val(fn,r,force,kd);if(log)v=Math.abs(v);const x=X(r),y=Y(v);if(Number.isFinite(y))pts.push([x,y,r]);}
+        if(!(log&&which==='att')){ctx.save();ctx.setLineDash(which==='att'?[10,5]:[4,4]);ctx.strokeStyle=col;ctx.globalAlpha=0.85;ctx.lineWidth=1.7;ctx.beginPath();
+          pts.forEach(([x,y],j)=>{const yy=Math.max(Tp-50,Math.min(Tp+ph+50,y));j?ctx.lineTo(x,yy):ctx.moveTo(x,yy);});ctx.stroke();ctx.restore();}
+        const segs=force?[['F ∝ ',false],['r⁻'+SUPN((which==='att'?pt.n:pt.nRep)+1),true]]:(()=>{const e=which==='att'?pt.eq:pt.eqRep;return e?[[e[0],false],[e[1],true],[e[2],false]]:null;})();
+        if(segs)labels.push({pts,segs,col,which,i});}}
     ctx.strokeStyle=col;ctx.lineWidth=2.4;let prevPos=null;ctx.beginPath();let on=false;
     for(const [r,v] of curves[i]){if(!Number.isFinite(v)){on=false;continue;}
       const pos=v>0,y=log?Y(Math.abs(v)):Y(v),x=X(r);
@@ -85,6 +107,21 @@ function draw(cv,M){
       prevPos=pos;on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true;}
     ctx.stroke();ctx.setLineDash([]);
   });
+  // equation labels next to the dashed term curves: first free spot along the curve, inside the plot, not over another label
+  if(labels.length){const boxes=[],ink=css('--ink');
+    M.rows.forEach(b=>{const r=Math.max(rMin,Math.min(rMax,b.r)),R=P.ROWS[b.id];const v=log?Math.abs(val(x=>R.phi(x,b.p,g),r,force,kd)):val(x=>P.total(b.id,x,b.p,g,b.A),r,force,kd);
+      const x=X(r),y=Math.max(Tp,Math.min(Tp+ph,Y(v)));if(Number.isFinite(y))boxes.push({x:x-9,y:y-9,w:18,h:18});});
+    const seen=new Set();
+    for(const lb of labels){const key=lb.segs.map(x=>x[0]).join('');if(lb.which==='rep'&&seen.has(key))continue;seen.add(key); // one label for the same repulsive term
+      const w=eqWidth(ctx,lb.segs)+10,h=20;
+      const target=lb.which==='rep'?Tp+ph*0.22:null,cand=lb.pts.filter((_,j)=>j%6===0).map(([x,y,r])=>{
+        const frac=(x-L)/pw;return {x,y,score:target!=null?Math.abs(y-target)/ph+Math.abs(frac-0.25)*0.3:Math.abs(frac-(0.5+0.1*lb.i))};}).sort((a,b)=>a.score-b.score);
+      for(const c of cand){for(const dy of [-h/2-6,h/2+6]){const bx=lb.which==='rep'?c.x+8:c.x-w/2,by=c.y+dy-h/2;
+          if(bx<L+2||bx+w>L+pw-2||by<Tp+2||by+h>Tp+ph-2)continue;if(boxes.some(o=>bx<o.x+o.w&&bx+w>o.x&&by<o.y+o.h&&by+h>o.y))continue;
+          boxes.push({x:bx,y:by,w,h});ctx.save();ctx.globalAlpha=0.88;ctx.fillStyle=css('--surface');ctx.fillRect(bx,by,w,h);ctx.restore();
+          ctx.strokeStyle=lb.col;ctx.lineWidth=1;ctx.setLineDash(lb.which==='att'?[4,3]:[2,2]);ctx.strokeRect(bx+0.5,by+0.5,w-1,h-1);ctx.setLineDash([]);
+          eqDraw(ctx,lb.segs,bx+5,by+h/2,lb.col,ink);c.done=true;break;}
+        if(c.done)break;}}}
   // current points
   M.rows.forEach(b=>{const r=Math.max(rMin,Math.min(rMax,b.r)),R=P.ROWS[b.id];
     if(!log&&g.hard&&r<b.p.d)return;
