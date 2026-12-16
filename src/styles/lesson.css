@@ -147,3 +147,17 @@ details .lx-reset{margin:8px 0 2px}
 /* readout numbers: fixed column widths so the table does not jump while the numbers change */
 .lx-readouts table{table-layout:auto}.lx-readouts td{font-variant-numeric:tabular-nums}
 .lx-readouts td:nth-child(2){width:6ch}.lx-readouts td:nth-child(3){width:7ch}.lx-readouts td:nth-child(4){width:9ch}.lx-readouts td:nth-child(5){width:9ch}
+/* phones: question in at most two short lines, the run bar as one row of symbols, more height for the plot */
+@media (max-width:640px){
+  .lesson-question{font-size:14px;line-height:1.25;padding:4px 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .lx-bar{flex-wrap:nowrap;gap:4px}
+  .lx-bar .pv-btn,.lx-time button:not(.lx-auto){font-size:0;line-height:1;min-width:0;padding:6px 9px}.lx-time button:not(.lx-auto){padding:4px 7px}
+  .lx-bar .pv-btn.pv-primary{min-width:52px}
+  .lx-bar .pv-btn::before,.lx-time button:not(.lx-auto)::before{font-size:16px;font-weight:700}
+  .lx-go[data-state="play"]::before{content:"▶"}.lx-go[data-state="pause"]::before{content:"❚❚"}
+  .lx-again::before{content:"↺"}.lx-skip::before{content:"⇥"}.lx-slow::before{content:"«"}.lx-fast::before{content:"»"}
+  .lx-time{margin-left:auto}.lx-time .lx-auto{font-size:12px;padding:4px 6px}
+  .stage.lx{grid-template-rows:auto minmax(var(--bench-min-n,52px),var(--bench-fr,1fr)) minmax(210px,1.7fr)}
+  .stage.lx>*{min-width:0}
+}
+@media (max-width:400px){.lx-plothead{gap:3px}.lx-plothead .seg button{padding:3px 5px;font-size:11.5px}.lx-plothead .seg{padding:1px}}

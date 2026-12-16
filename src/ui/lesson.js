@@ -46,8 +46,8 @@ function mount(ctx){
   build();
   /* ---------- stage ---------- */
   const st=ctx.stage;st.className='panel stage lx';st.textContent='';
-  const bar=el('div','lx-bar'),go=el('button','pv-btn pv-primary','Start'),again=el('button','pv-btn','Restart'),skip=el('button','pv-btn','To equilibrium');
-  const time=el('div','lx-time'),slow=el('button','','◀ Slower'),auto=el('button','','Auto'),fast=el('button','','Faster ▶');time.append(slow,auto,fast);
+  const bar=el('div','lx-bar'),go=el('button','pv-btn pv-primary lx-go','Start'),again=el('button','pv-btn lx-again','Restart'),skip=el('button','pv-btn lx-skip','To equilibrium');
+  const time=el('div','lx-time'),slow=el('button','lx-slow','◀ Slower'),auto=el('button','lx-auto','Auto'),fast=el('button','lx-fast','Faster ▶');time.append(slow,auto,fast);
   const clock=el('div','lx-clock');
   [go,again,skip,slow,auto,fast].forEach(x=>x.type='button');
   bar.append(go,again,skip,time,clock);
@@ -300,7 +300,7 @@ function mount(ctx){
     }
     drawAll();
   }
-  function syncButtons(){go.textContent=running?'Pause':benches.some(b=>b.t>0)?'Resume':'Start';go.disabled=false;st.dataset.running=running?'1':'';}
+  function syncButtons(){go.textContent=running?'Pause':benches.some(b=>b.t>0)?'Resume':'Start';go.dataset.state=running?'pause':'play';go.disabled=false;st.dataset.running=running?'1':'';}
   function start(){running=true;syncButtons();}
   function stop(){running=false;syncButtons();}
   function resetRun(){benches.forEach(b=>{B.reset(b);B.refresh(b,g);});finished=false;running=false;syncButtons();drawAll();}
