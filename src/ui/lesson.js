@@ -71,7 +71,7 @@ function mount(ctx){
     termsBt.setAttribute('aria-pressed',String(plotTerms));
     const F=plotQty==='force';useg.hidden=F;
     const uT=plotUnit==='J'?' (J)':' / kT';ptitle.innerHTML=plotMode==='log'?(F?'Attractive force |F| against r, logarithmic axes':'Attraction |φ|'+uT+' against r, logarithmic axes'):(F?'Force F(r) on the right partner':'Interaction potential φ(r)'+uT);
-    legend.innerHTML=benches.map((b,i)=>benches.length>1?`<button type="button" class="lx-leg" data-i="${i}" aria-pressed="${!b.hidden}" title="Show or hide this row"><i style="background:${b.color}"></i>${P.ROWS[b.id].short}${b.suffix?' ('+b.suffix+')':''}</button>`:`<span><i style="background:${b.color}"></i>${P.ROWS[b.id].short}</span>`).join('')+(L.plot?.extras?'<span class="lx-dash">–·– Keesom formula</span><span class="lx-dot">··· aligned</span>':'');}
+    legend.innerHTML=benches.map((b,i)=>benches.length>1?`<button type="button" class="lx-leg" data-i="${i}" aria-pressed="${!b.hidden}" title="Show or hide this row"><i style="background:${b.color}"></i>${P.ROWS[b.id].short}${b.suffix?' ('+b.suffix+')':''}</button>`:`<span><i style="background:${b.color}"></i>${P.ROWS[b.id].short}</span>`).join('')+(L.plot?.extras?(plotTerms?'':'<span class="lx-dash">– – Keesom formula</span>')+'<span class="lx-dot">··· aligned</span>':'');}
   function sizeRows(){const n=Math.max(1,shown().length);st.style.setProperty('--bench-min',n*(n>6?34:n>4?46:62)+'px');st.style.setProperty('--bench-min-n',n*(n>4?36:52)+'px');st.style.setProperty('--bench-fr',(n<=2?n*0.55:Math.min(n*0.45,1.9))+'fr');}
   sizeRows();
   /* ---------- controls ---------- */
