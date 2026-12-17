@@ -132,6 +132,10 @@ function mount(ctx){
     vdwMol=m;changed();setters.forEach(f=>f());
   }
   const short=m=>m.name.split(' ').pop();
+  /* "two hydrogen chloride molecules", "two argon atoms": the name without its formula; German from the dictionary */
+  const pairTitle=m=>{const k=Object.keys(root.TpLessons.MOLECULES).find(x=>root.TpLessons.MOLECULES[x]===m);
+    return root.TpI18n?.de?'van-der-Waals-Summe für zwei '+({water:'Wassermoleküle',ammonia:'Ammoniakmoleküle',hcl:'Chlorwasserstoffmoleküle',co:'Kohlenmonoxidmoleküle',methane:'Methanmoleküle',argon:'Argonatome'}[k]||'Moleküle')
+      :'van der Waals sum for two '+({water:'water molecules',ammonia:'ammonia molecules',hcl:'hydrogen chloride molecules',co:'carbon monoxide molecules',methane:'methane molecules',argon:'argon atoms'}[k]||'molecules');};
   let vdwMol=root.TpLessons.MOLECULES.methane;
   if(L.id==='dispersion'){applyMolecule(vdwMol);}
   function resetButton(text,title,fn){const bt=el('button','pv-btn lx-reset',text);bt.type='button';bt.title=title;bt.onclick=fn;return bt;}
@@ -210,7 +214,7 @@ function mount(ctx){
     h+='</tbody></table>';
     if(!sl)h+='<p class="lx-note">F &lt; 0: attraction. 1 kT = '+(kT*C.NA/1000).toFixed(2)+' kJ/mol at '+Math.round(g.T)+' K.</p>';
     if(L.vdw){const m=vdwMol,lb=benches.find(x=>x.id==='london'),K=C.KE*(m.u*C.D)**2,a=lb.p.a1*1e-30,CK=K*K/(3*kT),CD=2*K*a,CL=0.75*lb.p.I1*C.E*a*a,S=CK+CD+CL;
-      h+=`<div class="lx-vdw"><b>van der Waals sum for two ${m.name.split(' ')[0].toLowerCase()} molecules</b> C = C<sub>Keesom</sub> + C<sub>Debye</sub> + C<sub>London</sub> (φ = −C/r⁶, 10⁻⁷⁹ J m⁶)`;
+      h+=`<div class="lx-vdw"><b>${pairTitle(m)}</b> C = C<sub>Keesom</sub> + C<sub>Debye</sub> + C<sub>London</sub> (φ = −C/r⁶, 10⁻⁷⁹ J m⁶)`;
       for(const [n,v,c] of [['Keesom',CK,'#1b9e6f'],['Debye',CD,'#c0882a'],['London',CL,'#2a78d6']])h+=`<div class="lx-bar1"><span>${n}</span><span class="lx-track"><span style="width:${(100*v/Math.max(S,1e-99)).toFixed(1)}%;background:${c}"></span></span><span>${(v*1e79).toFixed(v*1e79>=10?0:1)}</span></div>`;
       h+=`<div class="lx-bar1 tot"><span>Sum</span><span></span><span>${(S*1e79).toFixed(0)}</span></div></div>`;}
     ro.innerHTML=h;
