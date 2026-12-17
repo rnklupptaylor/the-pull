@@ -89,7 +89,9 @@ const DE={
   'Coupling u₁u₂ / (4πε₀r³kT)':'Kopplung u₁u₂ / (4πε₀r³kT)','Coupling u₁u₂ / (4πε₀εr r³kT)':'Kopplung u₁u₂ / (4πε₀εr r³kT)',
   'dipole':'Dipol','molecule':'Molekül','atom':'Atom',
   'Potential':'Potential','Terms':'Terme','Show or hide the attractive and repulsive terms (dashed) and their equations':'Anziehende und abstoßende Terme (gestrichelt) und ihre Gleichungen zeigen oder verbergen','Force':'Kraft','Units of the energy axis':'Einheit der Energieachse','Linear':'Linear','Log–log':'Log-log',
-  'Show or hide this row':'Diese Zeile zeigen oder verbergen','– – Keesom formula':'– – Keesom-Formel','··· aligned':'··· ausgerichtet',
+  'Show or hide this row':'Diese Zeile zeigen oder verbergen','– – Keesom formula':'– – Keesom-Formel','··· locked in line (r⁻³)':'··· in einer Linie eingerastet (r⁻³)',
+  'Keesom’s r⁻⁶ formula for freely rotating dipoles. Click to show or hide.':'Keesoms r⁻⁶-Formel für frei rotierende Dipole. Klicken zum Zeigen oder Verbergen.',
+  'Both dipoles held in line: φ = −2u₁u₂ / (4πε₀εr r³), the limit the rotating pair approaches when it locks. Click to show or hide.':'Beide Dipole in einer Linie festgehalten: φ = −2u₁u₂ / (4πε₀εr r³), der Grenzwert, dem sich das rotierende Paar beim Einrasten nähert. Klicken zum Zeigen oder Verbergen.',
   'Force F(r) on the right partner':'Kraft F(r) auf den rechten Partner','Attractive force |F| against r, logarithmic axes':'Anziehende Kraft |F| gegen r, logarithmische Achsen',
   'F > 0: repulsion · F < 0: attraction':'F > 0: Abstoßung · F < 0: Anziehung','no room for water':'kein Platz für Wasser','between: εr rough':'dazwischen: εr grob',
   // guide and readouts

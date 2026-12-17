@@ -34,7 +34,7 @@ const ionR=q=>(IONS[q]||IONS[1])[2];
 function mount(ctx){
   const L=ctx.lesson,isLab=L.id==='lab',lab={sel:0,chosen:['coulomb','keesom','london']};
   const g={T:298,epsr:1,hard:false,tau:2e-12,thermal:false};
-  let benches=[],running=false,finished=false,speedMode='manual',speedIdx=4,curSpeed=1e-12,raf=0,lastTs=0,flick=0,flickT=0,plotMode=L.plot?.log?'log':'lin',plotQty='phi',plotUnit='kT',plotTerms=!isLab,guess=null;
+  let benches=[],running=false,finished=false,speedMode='manual',speedIdx=4,curSpeed=1e-12,raf=0,lastTs=0,flick=0,flickT=0,plotMode=L.plot?.log?'log':'lin',plotQty='phi',plotUnit='kT',plotTerms=!isLab,guess=null;const extraShow={formula:true,aligned:true};
   const G0={...g};
   const shown=()=>{const v=benches.filter(b=>!b.hidden);return v.length?v:benches;};
   function build(){
@@ -61,7 +61,7 @@ function mount(ctx){
   const termsBt=el('button','lx-terms','Terms');termsBt.type='button';termsBt.title='Show or hide the attractive and repulsive terms (dashed) and their equations';
   termsBt.onclick=()=>{plotTerms=!plotTerms;syncPlotSeg();drawAll();};
   const legend=el('div','lx-legend');
-  legend.addEventListener('click',e=>{const bt=e.target.closest('.lx-leg');if(!bt)return;const b=benches[+bt.dataset.i];
+  legend.addEventListener('click',e=>{const bt=e.target.closest('.lx-leg');if(!bt)return;if(bt.dataset.x){extraShow[bt.dataset.x]=!extraShow[bt.dataset.x];syncPlotSeg();drawAll();return;}const b=benches[+bt.dataset.i];
     if(!b.hidden&&shown().length<=1)return; // keep at least one row
     b.hidden=!b.hidden;sizeRows();syncPlotSeg();setters.forEach(f=>f());drawAll();});const tseg=el('div','seg lx-tseg');tseg.append(termsBt);plotHead.append(qseg,ptitle,legend,tseg,useg,pseg);plotWrap.append(plotHead,plotCv);
   st.append(bar,benchCv,plotWrap);
@@ -71,7 +71,7 @@ function mount(ctx){
     termsBt.setAttribute('aria-pressed',String(plotTerms));
     const F=plotQty==='force';useg.hidden=F;
     const uT=plotUnit==='J'?' (J)':' / kT';ptitle.innerHTML=plotMode==='log'?(F?'Attractive force |F| against r, logarithmic axes':'Attraction |φ|'+uT+' against r, logarithmic axes'):(F?'Force F(r) on the right partner':'Interaction potential φ(r)'+uT);
-    legend.innerHTML=benches.map((b,i)=>benches.length>1?`<button type="button" class="lx-leg" data-i="${i}" aria-pressed="${!b.hidden}" title="Show or hide this row"><i style="background:${b.color}"></i>${P.ROWS[b.id].short}${b.suffix?' ('+b.suffix+')':''}</button>`:`<span><i style="background:${b.color}"></i>${P.ROWS[b.id].short}</span>`).join('')+(L.plot?.extras?(plotTerms?'':'<span class="lx-dash">– – Keesom formula</span>')+'<span class="lx-dot">··· aligned</span>':'');}
+    legend.innerHTML=benches.map((b,i)=>benches.length>1?`<button type="button" class="lx-leg" data-i="${i}" aria-pressed="${!b.hidden}" title="Show or hide this row"><i style="background:${b.color}"></i>${P.ROWS[b.id].short}${b.suffix?' ('+b.suffix+')':''}</button>`:`<span><i style="background:${b.color}"></i>${P.ROWS[b.id].short}</span>`).join('')+(L.plot?.extras&&shown().some(b=>b.id==='keesom')?(plotTerms?'':`<button type="button" class="lx-leg lx-dash" data-x="formula" aria-pressed="${extraShow.formula}" title="Keesom’s r⁻⁶ formula for freely rotating dipoles. Click to show or hide.">– – Keesom formula</button>`)+`<button type="button" class="lx-leg lx-dot" data-x="aligned" aria-pressed="${extraShow.aligned}" title="Both dipoles held in line: φ = −2u₁u₂ / (4πε₀εr r³), the limit the rotating pair approaches when it locks. Click to show or hide.">··· locked in line (r⁻³)</button>`:'');}
   function sizeRows(){const n=Math.max(1,shown().length);st.style.setProperty('--bench-min',n*(n>6?34:n>4?46:62)+'px');st.style.setProperty('--bench-min-n',n*(n>4?36:52)+'px');st.style.setProperty('--bench-fr',(n<=2?n*0.55:Math.min(n*0.45,1.9))+'fr');}
   sizeRows();
   /* ---------- controls ---------- */
@@ -295,7 +295,7 @@ function mount(ctx){
   }
   function viewMax(){const m=Math.max(...shown().map(b=>Math.max(b.p.r0,b.r)));return m<=8?8:m<=10?10:m<=12?12:m<=16?16:m<=20?20:m<=30?30:Math.ceil(m/10)*10;}
   function drawPlot(){let xmap=null;if(geo){const a=benchCv.getBoundingClientRect(),p=plotCv.getBoundingClientRect();xmap={x0:a.left+geo.left-p.left,s:geo.s*a.width/Math.max(1,benchCv.clientWidth)};}
-    root.TpPlot.draw(plotCv,{rows:shown(),g,mode:plotMode,quantity:plotQty,unit:plotUnit,terms:plotTerms,rMax:viewMax(),extras:!!L.plot?.extras,check:!!L.plot?.check,xmap});}
+    root.TpPlot.draw(plotCv,{rows:shown(),g,mode:plotMode,quantity:plotQty,unit:plotUnit,terms:plotTerms,rMax:viewMax(),extras:!!L.plot?.extras,extraShow,check:!!L.plot?.check,xmap});}
   function drawAll(){drawBenches();drawPlot();readouts();clockText();}
   function clockText(){const t=Math.max(...benches.map(b=>b.t));
     clock.textContent=`⏱ 1 s = ${fixT(curSpeed)}${speedMode==='auto'?' · auto':'       '}   simulated ${fixT(t||0)}`;

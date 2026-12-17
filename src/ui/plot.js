@@ -167,7 +167,7 @@ function draw(cv,M){
   M.rows.forEach((b,i)=>{
     const col=b.color,R=P.ROWS[b.id];
     if(M.extras&&R.formula){ // with Terms on, the textbook formula is the term itself (drawn below), so only the aligned limit here
-      for(const [fn,dash] of (M.terms?[['aligned',[2,4]]]:[['formula',[7,5]],['aligned',[2,4]]])){ctx.save();ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.beginPath();let on=false;
+      for(const [fn,dash] of (M.terms?[['aligned',[2,4]]]:[['formula',[7,5]],['aligned',[2,4]]]).filter(([f])=>!M.extraShow||M.extraShow[f]!==false)){ctx.save();ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.beginPath();let on=false;
         const f=r=>R[fn](r,b.p,g),pl=[];polys.push(pl);
         for(let k=0;k<=N;k++){const r=rAt(k);if(!log&&r<b.p.d)continue;let v=val(f,r,force,kd);if(log)v=Math.abs(v);
           const x=X(r),y=Y(v);if(!Number.isFinite(y))continue;pl.push([x,y]);on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true;}
