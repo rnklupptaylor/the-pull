@@ -65,7 +65,7 @@ function placeLabels(ctx,list,polys,box){
     const target=lb.which==='rep'?0.25:0.45+0.08*lb.i,anchors=lb.pts.filter((p,j)=>j%5===0&&p[0]>box.L+4&&p[0]<box.L+box.pw-4&&p[1]>box.Tp+4&&p[1]<box.Tp+box.ph-4)
       .map(([x,y])=>({x,y,pref:Math.abs((x-box.L)/box.pw-target)+(lb.which==='rep'?Math.abs((y-box.Tp)/box.ph-0.3):0)+(crowded(occ,x,y,own,9)?3:0)}));
     const cands=[];
-    for(const a of anchors)for(const [dx,dy] of OFFS)for(const [sx,sy,pen] of [[1,1,0],[1,-1,0.6],[-1,1,0.9],[-1,-1,1.2]]){
+    for(const a of anchors)for(const [dx,dy] of OFFS)for(const [sx,sy,pen] of (lb.pos?[[1,-1,0],[-1,-1,0.4]]:[[1,1,0],[1,-1,0.6],[-1,1,0.9],[-1,-1,1.2]])){
       const bx=sx>0?a.x+dx:a.x-dx-w,by=sy>0?a.y+dy:a.y-dy-h;cands.push({bx,by,ax:a.x,ay:a.y,score:pen+a.pref*1.5+Math.hypot(dx,dy)/120});}
     cands.sort((p,q)=>p.score-q.score);
     for(const c of cands){if(c.bx<box.L+2||c.bx+w>box.L+box.pw-2||c.by<box.Tp+2||c.by+h>box.Tp+box.ph-2)continue;
@@ -182,7 +182,8 @@ function draw(cv,M){
           const pa=new Path2D();pts.forEach(([x,y],j)=>{const yy=Math.max(Tp-50,Math.min(Tp+ph+50,y));j?pa.lineTo(x,yy):pa.moveTo(x,yy);});
           if(which==='att'&&xStar!=null&&b===kRow)splitStroke(ctx,pa,xStar,0.85,Tp,ph);else ctx.stroke(pa);ctx.restore();}
         const set=which==='att'?pt.eq:pt.eqRep,e=set&&(force?set.F:set.phi);
-        if(e)labels.push({pts,e,col,which,i});}}
+        const pos=which==='rep'||fn(b.r*1e-10)>0||fn(rMax*1e-10)>0; // a positive (repulsive) term: its label goes above the curve
+        if(e)labels.push({pts,e,col,which,i,pos});}}
     ctx.strokeStyle=col;ctx.lineWidth=2.4;let prevPos=null;ctx.beginPath();let on=false;let mp=[];polys.push(mp);
     for(const [r,v] of curves[i]){if(!Number.isFinite(v)){on=false;mp=[];polys.push(mp);continue;}
       const pos=v>0,y=log?Y(Math.abs(v)):Y(v),x=X(r);mp.push([x,y]);
