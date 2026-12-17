@@ -83,6 +83,9 @@ function drawArrow(ctx,bx,by,w,h,ax,ay,col){
   const ux=dx/d,uy=dy/d,ex=ax-ux*3,ey=ay-uy*3,cx=(sx+ex)/2-uy*d*0.18,cy=(sy+ey)/2+ux*d*0.18;
   ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(sx,sy);ctx.quadraticCurveTo(cx,cy,ex,ey);ctx.stroke();
   const tx=ex-cx,ty=ey-cy,tl=Math.hypot(tx,ty)||1,vx=tx/tl,vy=ty/tl;ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-vx*7-vy*3.5,ey-vy*7+vx*3.5);ctx.lineTo(ex-vx*7+vy*3.5,ey-vy*7-vx*3.5);ctx.closePath();ctx.fill();ctx.restore();}
+/* stroke a Path2D at full strength outside r* (x ≥ xs) and faded inside it */
+function splitStroke(ctx,path,xs,alpha,top,h){ctx.save();const a=new Path2D();a.rect(xs,top-60,1e5,h+120);ctx.clip(a);ctx.globalAlpha=alpha;ctx.stroke(path);ctx.restore();
+  ctx.save();const b=new Path2D();b.rect(-1e5,top-60,xs+1e5,h+120);ctx.clip(b);ctx.globalAlpha=alpha*0.25;ctx.stroke(path);ctx.restore();}
 function draw(cv,M){
   const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
@@ -140,6 +143,26 @@ function draw(cv,M){
     ctx.fillStyle=css('--grid');ctx.globalAlpha=0.55;ctx.fillRect(x0,Tp,x1-x0,ph);ctx.globalAlpha=1;
     ctx.fillStyle=muted;ctx.font='700 11px "Atkinson Hyperlegible",sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
     const t1='no room for water',t2='between: εr rough';const w=Math.max(ctx.measureText(t1).width,ctx.measureText(t2).width)+8;if(x1-x0>40){const bx=x1-w>x0?x1-w-2:x0+2;ctx.fillStyle=css('--surface');ctx.fillRect(bx,Tp+3,w,28);ctx.fillStyle=muted;ctx.fillText(t1,bx+4,Tp+5);root.TpDraw.textSub(ctx,t2,bx+4,Tp+18);}}
+  // lesson 03: where Keesom's formula fails. Shade r < r* (coupling u₁u₂/4πε₀εr r³kT > 1) and name the regimes of the rotating pair
+  const kRow=M.check?M.rows.find(b=>b.id==='keesom'):null;let xStar=null;const regimeBand=[];
+  if(kRow&&!force){const rs=P.rStar(kRow.p,g);
+    if(rs>rMin){xStar=Math.min(L+pw,X(rs));const x0=X(Math.max(rMin,log?rMin:0));
+      ctx.save();ctx.fillStyle=kRow.color;ctx.globalAlpha=0.06;ctx.fillRect(x0,Tp,xStar-x0,ph);ctx.globalAlpha=0.6;ctx.strokeStyle=kRow.color;ctx.setLineDash([2,3]);
+      ctx.beginPath();ctx.moveTo(xStar,Tp);ctx.lineTo(xStar,Tp+ph);ctx.stroke();ctx.restore();
+      ctx.fillStyle=kRow.color;ctx.font='800 12px "Atkinson Hyperlegible",sans-serif';ctx.textBaseline='top';
+      const t1='dipoles lock',t2='r* = '+rs.toFixed(1)+' Å';const w1=ctx.measureText(t1).width;
+      ctx.textAlign=xStar-x0>w1+10?'right':'left';const tx=ctx.textAlign==='right'?xStar-5:xStar+5;ctx.fillText(t1,tx,Tp+5);
+      ctx.font='600 11px "Atkinson Hyperlegible",sans-serif';ctx.fillText(t2,tx,Tp+20);
+      regimeBand.push({x:Math.min(tx,tx-(ctx.textAlign==='right'?w1:0)),y:Tp+3,w:w1+4,h:30});}
+    // regimes from the local exponent of the exact average: free rotation (slope < −5.5), crossover, locked (slope > −3.5)
+    const sl=r=>P.slope('keesom',r,kRow.p,g),dK=kRow.p.d,cross=(target)=>{let a=dK,b=rMax;if((sl(a)-target)*(sl(b)-target)>0)return null;for(let i=0;i<50;i++){const m=(a+b)/2;if((sl(a)-target)*(sl(m)-target)<=0)b=m;else a=m;}return (a+b)/2;};
+    const rf=sl(dK)<-5.5?dK:cross(-5.5)??dK,rl=sl(dK)>-3.5?(cross(-3.5)??rMax):null;
+    const zones=[];if(rl!=null)zones.push(['locked (r⁻³)',dK,rl]);zones.push(['crossover',rl??dK,rf]);zones.push(['free rotation (r⁻⁶)',rf,rMax]);
+    ctx.font='700 11.5px "Atkinson Hyperlegible",sans-serif';ctx.textBaseline='bottom';ctx.textAlign='center';const yb=Tp+ph-4;
+    for(const [t,a,b] of zones){if(!(b>a))continue;const xa=Math.max(L,X(Math.max(a,rMin))),xb=Math.min(L+pw,X(Math.min(b,rMax)));if(xb-xa<8)continue;
+      ctx.save();ctx.strokeStyle=kRow.color;ctx.globalAlpha=0.7;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(xa+2,yb-15);ctx.lineTo(xa+2,yb-19);ctx.lineTo(xb-2,yb-19);ctx.lineTo(xb-2,yb-15);ctx.stroke();ctx.restore();
+      const w=ctx.measureText(t).width;if(w<xb-xa+30){const cx=Math.max(L+w/2+2,Math.min(L+pw-w/2-2,(xa+xb)/2));ctx.fillStyle=css('--surface');ctx.globalAlpha=0.9;ctx.fillRect(cx-w/2-3,yb-14,w+6,14);ctx.globalAlpha=1;ctx.fillStyle=kRow.color;ctx.fillText(t,cx,yb);}}
+    regimeBand.push({x:L,y:yb-22,w:pw,h:22});}
   const labels=[],polys=[];if(!force){const yk=log?Y(U):Y(-U);polys.push([[L,yk],[L+pw,yk]]);}
   M.rows.forEach((b,i)=>{
     const col=b.color,R=P.ROWS[b.id];
@@ -148,14 +171,16 @@ function draw(cv,M){
         const f=r=>R[fn](r,b.p,g),pl=[];polys.push(pl);
         for(let k=0;k<=N;k++){const r=rAt(k);if(!log&&r<b.p.d)continue;let v=val(f,r,force,kd);if(log)v=Math.abs(v);
           const x=X(r),y=Y(v);if(!Number.isFinite(y))continue;pl.push([x,y]);on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true;}
-        ctx.stroke();ctx.restore();}
+        if(fn==='formula'&&xStar!=null&&b===kRow){const pa=new Path2D();pl.forEach(([x,y],j)=>j?pa.lineTo(x,y):pa.moveTo(x,y));ctx.beginPath();splitStroke(ctx,pa,xStar,1,Tp,ph);}
+        else ctx.stroke();ctx.restore();}
     }
     if(M.terms){const pt=parts(b,g);
       for(const [fn,which] of [[pt.att,'att'],[pt.rep,'rep']]){if(!fn)continue;
         const pts=[];for(let k=0;k<=N;k++){const r=rAt(k);if(!log&&g.hard&&r<b.p.d)continue;let v=val(fn,r,force,kd);if(log)v=Math.abs(v);const x=X(r),y=Y(v);if(Number.isFinite(y))pts.push([x,y,r]);}
         polys.push(pts);
         if(!(log&&which==='att')){ctx.save();ctx.setLineDash(which==='att'?[10,5]:[4,4]);ctx.strokeStyle=col;ctx.globalAlpha=0.85;ctx.lineWidth=1.7;ctx.beginPath();
-          pts.forEach(([x,y],j)=>{const yy=Math.max(Tp-50,Math.min(Tp+ph+50,y));j?ctx.lineTo(x,yy):ctx.moveTo(x,yy);});ctx.stroke();ctx.restore();}
+          const pa=new Path2D();pts.forEach(([x,y],j)=>{const yy=Math.max(Tp-50,Math.min(Tp+ph+50,y));j?pa.lineTo(x,yy):pa.moveTo(x,yy);});
+          if(which==='att'&&xStar!=null&&b===kRow)splitStroke(ctx,pa,xStar,0.85,Tp,ph);else ctx.stroke(pa);ctx.restore();}
         const set=which==='att'?pt.eq:pt.eqRep,e=set&&(force?set.F:set.phi);
         if(e)labels.push({pts,e,col,which,i});}}
     ctx.strokeStyle=col;ctx.lineWidth=2.4;let prevPos=null;ctx.beginPath();let on=false;let mp=[];polys.push(mp);
@@ -168,9 +193,10 @@ function draw(cv,M){
   });
   // equation labels: placed where no curve passes (preferably to the lower right of their curve), with a small arrow to it.
   // The placement is cached and only recomputed when the curves change.
+  for(const q of regimeBand)for(let y=q.y;y<=q.y+q.h;y+=G)polys.push([[q.x,y],[q.x+q.w,y]]);
   if(labels.length){const ink=css('--ink'),stacked=pw>=420,seen=new Set();
     const list=labels.filter(lb=>{const key=lb.e.num+lb.e.hl;if(lb.which==='rep'&&seen.has(key))return false;seen.add(key);return true;}); // one label for the same repulsive term
-    const sig=[W,H,L,pw,ph,log,force,inJ,stacked,y0,y1,...list.map(lb=>lb.e.num+lb.pts.length+(lb.pts[lb.pts.length>>1]||[]).join(','))].join('|');
+    const sig=[W,H,L,pw,ph,log,force,inJ,stacked,y0,y1,xStar,...list.map(lb=>lb.e.num+lb.pts.length+(lb.pts[lb.pts.length>>1]||[]).join(','))].join('|');
     if(cv._lbl?.sig!==sig)cv._lbl={sig,placed:placeLabels(ctx,list,polys,{L,Tp,pw,ph,stacked})};
     for(const q of cv._lbl.placed){const lb=list[q.k];if(!lb)continue;const {bx,by,w,h,ax,ay}=q;
       drawArrow(ctx,bx,by,w,h,ax,ay,lb.col);

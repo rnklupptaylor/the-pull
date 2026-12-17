@@ -82,13 +82,19 @@ function mount(ctx){
   function getV(c){const [k]=c.k.split('+');if(k.startsWith('g.'))return g[k.slice(2)];const b=targets(c)[0];return b?b.p[k]:0;}
   function setV(c,v){
     if(c.k.startsWith('g.'))g[c.k.slice(2)]=v;
-    else for(const k of c.k.split('+'))for(const b of targets(c)){const old=b.p[k];b.p[k]=v;if(k==='Q1'||k==='Q2')nameIon(b,k,old);}
+    else for(const k of c.k.split('+'))for(const b of targets(c)){const old=b.p[k];b.p[k]=v;if(k==='Q1'||k==='Q2')nameIon(b,k,old);else retag(b);}
     changed();
   }
   /* a charge change also changes which ion it is: name, size and (for the moving ion) mass. The contact distance changes
    * by the difference of the ionic radii (Shannon, rounded so Na⁺ + Cl⁻ = 2.8 Å; Mg²⁺–O²⁻ 2.1 Å as in MgO) */
   function nameIon(b,k,old){const ion=IONS[b.p[k]];if(!ion)return;if(k==='Q1')b.p.tag1=ion[0];else{b.p.tag2=ion[0];b.p.m=ion[1];}
     const ro=IONS[old];if(ro){b.p.d=+(b.p.d-ro[2]+ion[2]).toFixed(2);if(b.p.dS!=null)b.p.dS=+(b.p.dS-ro[2]+ion[2]).toFixed(2);}}
+  /* the drawn name follows the values: a known molecule (or argon) only while its values match, otherwise a neutral name */
+  function retag(b){const R=P.ROWS[b.id],M=Object.values(root.TpLessons.MOLECULES),eq=(x,y)=>Math.abs(x-y)<1e-6,fm=m=>m.name.split(' ').pop();
+    const side=(kind,n)=>{const p=b.p;if(kind==='dipole'){const m=M.find(m=>m.u>0&&eq(m.u,p['u'+n]));return m?fm(m):'dipole';}
+      if(kind==='polar'){const m=M.find(m=>eq(m.a,p['a'+n])&&(b.id!=='london'||eq(m.I,p['I'+n])));return m?fm(m):'molecule';}return null;};
+    if(b.id==='lj'){const ar=eq(b.p.epsK,120)&&eq(b.p.sig,3.4);b.p.tag1=b.p.tag2=ar?'Ar':'atom';return;}
+    const k1=R.anchor.replace(/1$/,''),k2=R.mover.replace(/2$/,'');const t1=side(k1,1),t2=side(k2,2);if(t1)b.p.tag1=t1;if(t2)b.p.tag2=t2;}
   function control(c){
     if(c.molecule)return moleculeControl(c);
     if(c.hbPair)return pairControl(c);
@@ -217,6 +223,16 @@ function mount(ctx){
       h+=`<div class="lx-vdw"><b>${pairTitle(m)}</b> C = C<sub>Keesom</sub> + C<sub>Debye</sub> + C<sub>London</sub> (φ = −C/r⁶, 10⁻⁷⁹ J m⁶)`;
       for(const [n,v,c] of [['Keesom',CK,'#1b9e6f'],['Debye',CD,'#c0882a'],['London',CL,'#2a78d6']])h+=`<div class="lx-bar1"><span>${n}</span><span class="lx-track"><span style="width:${(100*v/Math.max(S,1e-99)).toFixed(1)}%;background:${c}"></span></span><span>${(v*1e79).toFixed(v*1e79>=10?0:1)}</span></div>`;
       h+=`<div class="lx-bar1 tot"><span>Sum</span><span></span><span>${(S*1e79).toFixed(0)}</span></div></div>`;}
+    if(L.plot?.check){const kb=shown().find(x=>x.id==='keesom');if(kb){const r=kb.r*1e-10,K=P.ROWS.keesom.K(r,kb.p,g),al=P.keesomAlign(K),s=P.slope('keesom',kb.r,kb.p,g),ok=K<1;
+      const reg=s<-5.5?'free rotation':s>-3.5?'locked':'crossover';
+      h+=`<div class="lx-check"><b>Keesom check (rotating pair)</b>`+
+        `<div class="lx-crow"><span>Coupling u₁u₂ / (4πε₀${g.epsr!==1?'εr ':''}r³kT)</span><span class="lx-cval ${ok?'ok':'bad'}">${K>=100?K.toFixed(0):K.toFixed(K>=10?1:2)}</span></div>`+
+        `<div class="lx-cnote ${ok?'ok':'bad'}">${ok?'free rotation, Keesom OK':'locked, Keesom fails'}</div>`+
+        `<div class="lx-crow"><span>Alignment ⟨cos θ₁ cos θ₂⟩</span><span class="lx-cval">${al.toFixed(2)}</span></div>`+
+        `<div class="lx-cbar"><span style="width:${(100*Math.max(0,Math.min(1,al))).toFixed(1)}%;background:${kb.color}"></span></div><div class="lx-cscale"><span>0 random</span><span>1 in line</span></div>`+
+        `<div class="lx-crow"><span>Local slope d ln|φ| / d ln r</span><span class="lx-cval">${s.toFixed(2).replace('-','−')}</span></div>`+
+        `<div class="lx-cnote">${reg}</div>`+
+        `<div class="lx-crow"><span>Validity limit r* (coupling = 1)</span><span class="lx-cval">${P.rStar(kb.p,g).toFixed(2)} Å</span></div></div>`;}}
     ro.innerHTML=h;
   }
   /* ---------- drawing the benches ---------- */
@@ -279,7 +295,7 @@ function mount(ctx){
   }
   function viewMax(){const m=Math.max(...shown().map(b=>Math.max(b.p.r0,b.r)));return m<=8?8:m<=10?10:m<=12?12:m<=16?16:m<=20?20:m<=30?30:Math.ceil(m/10)*10;}
   function drawPlot(){let xmap=null;if(geo){const a=benchCv.getBoundingClientRect(),p=plotCv.getBoundingClientRect();xmap={x0:a.left+geo.left-p.left,s:geo.s*a.width/Math.max(1,benchCv.clientWidth)};}
-    root.TpPlot.draw(plotCv,{rows:shown(),g,mode:plotMode,quantity:plotQty,unit:plotUnit,terms:plotTerms,rMax:viewMax(),extras:!!L.plot?.extras,xmap});}
+    root.TpPlot.draw(plotCv,{rows:shown(),g,mode:plotMode,quantity:plotQty,unit:plotUnit,terms:plotTerms,rMax:viewMax(),extras:!!L.plot?.extras,check:!!L.plot?.check,xmap});}
   function drawAll(){drawBenches();drawPlot();readouts();clockText();}
   function clockText(){const t=Math.max(...benches.map(b=>b.t));
     clock.textContent=`⏱ 1 s = ${fixT(curSpeed)}${speedMode==='auto'?' · auto':'       '}   simulated ${fixT(t||0)}`;

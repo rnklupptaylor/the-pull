@@ -152,6 +152,16 @@ function rKT(id,p,g){
 function slope(id,rA,p,g){const R=ROWS[id],r=rA*C.ANG,h=1e-4;const a=Math.abs(R.phi(r*(1+h),p,g)),b=Math.abs(R.phi(r*(1-h),p,g));
   if(!a||!b)return NaN;return (Math.log(a)-Math.log(b))/(Math.log(1+h)-Math.log(1-h));}
 
+/* Keesom validity: the coupling K = u₁u₂/(4πε₀εr r³kT) of two dipoles. Keesom's formula assumes K ≪ 1; at r* (K = 1) the
+ * dipoles start to lock into line. keesomAlign(K): Boltzmann average ⟨cos θ₁ cos θ₂⟩ (0 random, 1 in line), from a table. */
+function rStar(p,g){return Math.cbrt(C.KE*uSI(p.u1)*uSI(p.u2)/(g.epsr*kT(g)))/C.ANG;}
+let ALIGN=null;
+function keesomAlign(K){K=Math.abs(K);if(K<1e-3)return 2*K/9; // small K: K·⟨2c1²c2²⟩ = 2K/9
+  if(!ALIGN){ALIGN=[];const N=40,M=20;for(let i=0;i<=80;i++){const k=1e-3*10**(i*6/80);let n=0,d=0;
+      for(let a=0;a<N;a++){const c1=-1+(a+0.5)*2/N,s1=Math.sqrt(1-c1*c1);for(let b=0;b<N;b++){const c2=-1+(b+0.5)*2/N,s2=Math.sqrt(1-c2*c2);
+        for(let l=0;l<M;l++){const w=Math.exp(k*(2*c1*c2-s1*s2*Math.cos((l+0.5)*2*Math.PI/M))-2*k);n+=w*c1*c2;d+=w;}}}ALIGN.push(n/d);}}
+  const s=Math.log10(K/1e-3)*80/6;if(s>=80)return ALIGN[80];const i=Math.floor(s),t=s-i;return ALIGN[i]*(1-t)+ALIGN[i+1]*t;}
+
 /* Orientation energy w/kT for the animation of rotating rows (Metropolis sampling of the drawn arrows).
  * a = {t1,p1,t2,p2}: polar and azimuthal angles of the two dipoles (polar angle from +x). */
 function orientEnergy(id,r,p,g,a){
@@ -162,5 +172,5 @@ function orientEnergy(id,r,p,g,a){
   return 0;
 }
 
-root.TpPhysics={C,ROWS,ORDER,ACCEPTORS,HB_PAIRS,hbPair,acceptorSum,rowDefaults,coreA,total,force,rKT,slope,orientEnergy,keesomG,debyeG,lnSinhc,nu,kT};
+root.TpPhysics={C,rStar,keesomAlign,ROWS,ORDER,ACCEPTORS,HB_PAIRS,hbPair,acceptorSum,rowDefaults,coreA,total,force,rKT,slope,orientEnergy,keesomG,debyeG,lnSinhc,nu,kT};
 })(typeof globalThis!=='undefined'?globalThis:this);
